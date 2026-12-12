@@ -100,7 +100,7 @@
                     <span id="mobile-dirty-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 leading-none rounded-full bg-amber-100 text-amber-800 border border-amber-300">未反映あり</span>
                 </div>
                 <p id="mobile-summary-text" class="text-xs font-semibold text-slate-800 truncate tabular-nums">
-                    39〜95歳(取崩60歳) / 積立30万 / 取崩34万 / 4シナリオ
+                    条件未入力（年齢・金額を入力してください） / 4シナリオ
                 </p>
             </div>
             <button type="button" id="btn-toggle-mobile-settings" onclick="toggleMobileSettingsPanel()" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
@@ -191,7 +191,7 @@
                             <div class="space-y-1.5 pt-1 border-t border-slate-100">
                                 <label class="block text-[11px] font-bold text-slate-600">マイプリセット（この端末）</label>
                                 <div class="flex gap-1.5">
-                                    <input type="text" id="input-preset-name" placeholder="例：60歳リタイア案" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <input type="text" id="input-preset-name" placeholder="例: 60歳リタイア案" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                                     <button type="button" onclick="saveNamedPreset()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-[11px] shrink-0 transition">保存</button>
                                 </div>
                                 <div id="saved-presets-list" class="flex flex-wrap gap-1.5 pt-1"></div>
@@ -222,21 +222,21 @@
                                 <div>
                                     <label for="input-current-age" class="block text-[11px] font-semibold text-slate-600 mb-1">現在年齢</label>
                                     <div class="relative">
-                                        <input type="number" inputmode="numeric" id="input-current-age" value="39" min="0" max="95" oninput="onCommonInputChange()" onchange="onCommonAgeCommit()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
+                                        <input type="number" inputmode="numeric" id="input-current-age" value="" placeholder="例:35" min="0" max="95" oninput="onCommonInputChange()" onchange="onCommonAgeCommit()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">歳</span>
                                     </div>
                                 </div>
                                 <div>
                                     <label for="input-withdrawal-age" class="block text-[11px] font-semibold text-slate-600 mb-1">取崩開始</label>
                                     <div class="relative">
-                                        <input type="number" inputmode="numeric" id="input-withdrawal-age" value="60" min="1" max="110" oninput="onCommonInputChange()" onchange="onCommonAgeCommit()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
+                                        <input type="number" inputmode="numeric" id="input-withdrawal-age" value="" placeholder="例:60" min="1" max="110" oninput="onCommonInputChange()" onchange="onCommonAgeCommit()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">歳</span>
                                     </div>
                                 </div>
                                 <div>
                                     <label for="input-end-age" class="block text-[11px] font-semibold text-slate-600 mb-1">終了年齢</label>
                                     <div class="relative">
-                                        <input type="number" inputmode="numeric" id="input-end-age" value="95" min="2" max="120" oninput="onCommonInputChange()" onchange="onCommonAgeCommit()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
+                                        <input type="number" inputmode="numeric" id="input-end-age" value="" placeholder="例:95" min="2" max="120" oninput="onCommonInputChange()" onchange="onCommonAgeCommit()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">歳</span>
                                     </div>
                                 </div>
@@ -246,21 +246,21 @@
                                 <div>
                                     <label for="input-initial-amount" class="block text-[11px] font-semibold text-slate-600 mb-1">初期投資</label>
                                     <div class="relative">
-                                        <input type="number" inputmode="decimal" id="input-initial-amount" value="1080" min="0" step="10" oninput="onCommonInputChange()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
+                                        <input type="number" inputmode="decimal" id="input-initial-amount" value="" placeholder="0" min="0" step="10" oninput="onCommonInputChange()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万</span>
                                     </div>
                                 </div>
                                 <div>
                                     <label for="input-monthly-contrib" class="block text-[11px] font-semibold text-slate-600 mb-1">毎月積立</label>
                                     <div class="relative">
-                                        <input type="number" inputmode="decimal" id="input-monthly-contrib" value="30" min="0" step="1" oninput="onCommonInputChange()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
+                                        <input type="number" inputmode="decimal" id="input-monthly-contrib" value="" placeholder="0" min="0" step="1" oninput="onCommonInputChange()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万</span>
                                     </div>
                                 </div>
                                 <div>
                                     <label for="input-monthly-withdraw" class="block text-[11px] font-semibold text-slate-600 mb-1">毎月取崩</label>
                                     <div class="relative">
-                                        <input type="number" inputmode="decimal" id="input-monthly-withdraw" value="34" min="0" step="1" oninput="onCommonInputChange()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
+                                        <input type="number" inputmode="decimal" id="input-monthly-withdraw" value="" placeholder="0" min="0" step="1" oninput="onCommonInputChange()" class="w-full pl-2 pr-6 py-1.5 text-sm font-bold text-slate-800 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 tabular-nums">
                                         <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万</span>
                                     </div>
                                 </div>
@@ -278,9 +278,9 @@
                                 <div class="flex items-center gap-2">
                                     <span class="w-1 h-4 rounded-full bg-emerald-600 shrink-0"></span>
                                     <span class="text-xs font-extrabold text-slate-800">2. 共通ライフイベント</span>
-                                    <span id="common-events-count-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">2件</span>
+                                    <span id="common-events-count-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0件</span>
                                 </div>
-                                <p id="common-events-preview" class="text-[11px] text-slate-500 truncate mt-0.5 pl-3">42歳:積立20万 / 65歳:取崩8万</p>
+                                <p id="common-events-preview" class="text-[11px] text-slate-500 truncate mt-0.5 pl-3">登録なし（開いて追加）</p>
                             </div>
                             <svg id="sec-events-chevron" class="w-4 h-4 text-slate-400 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
@@ -435,7 +435,7 @@
                     <section class="space-y-2">
                         <div class="flex items-center justify-between px-1">
                             <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider">シナリオ別サマリー（中央値ベース）</h3>
-                            <span id="summary-ages-hint" class="text-[11px] text-slate-500 font-semibold tabular-nums">60歳取崩開始 → 95歳終了</span>
+                            <span id="summary-ages-hint" class="text-[11px] text-slate-500 font-semibold tabular-nums">基本パラメータを入力して実行してください</span>
                         </div>
                         <div id="mc-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
                     </section>
@@ -552,7 +552,7 @@
                     <!-- 開始年別 最終資産・棒グラフ -->
                     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-2.5">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800">開始年別 最終資産残高（棒をクリックで開始年を切替）</h3>
+                            <h3 class="text-xs sm:text-sm font-extrabold text-slate-800">開始年別 最終資産残高（棒を選択して開始年を切替）</h3>
                             <span class="text-[11px] text-slate-500">青：選択開始年 ／ 緑：完走 ／ 赤：途中枯渇</span>
                         </div>
                         <div class="relative w-full h-[210px] sm:h-[240px] select-none" id="hist-bar-container">
@@ -840,17 +840,14 @@
         return {
             v: 6,
             common: {
-                currentAge: 39,
-                withdrawalAge: 60,
-                endAge: 95,
-                initialAmount: 1080,
-                monthlyContrib: 30,
-                monthlyWithdraw: 34
+                currentAge: '',
+                withdrawalAge: '',
+                endAge: '',
+                initialAmount: '',
+                monthlyContrib: '',
+                monthlyWithdraw: ''
             },
-            commonEvents: [
-                { id: 1, age: 42, type: 'contrib', amount: 20 },
-                { id: 2, age: 65, type: 'withdraw', amount: 8 }
-            ],
+            commonEvents: [],
             scenarios: [
                 { id: 1, name: '保守運用', returnRate: 3.0, riskRate: 8.0, color: '#f59e0b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
                 { id: 2, name: 'バランス・堅実運用', returnRate: 5.0, riskRate: 12.0, color: '#10b981', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
@@ -863,7 +860,7 @@
     function captureCurrentSnapshot() {
         return {
             v: 6,
-            common: getCommonConfig(),
+            common: captureRawCommonConfig(),
             commonEvents: commonEvents.map(ev => ({ id: ev.id, age: ev.age, type: ev.type, amount: ev.amount })),
             scenarios: scenarios.map(sc => ({
                 id: sc.id,
@@ -885,12 +882,12 @@
     function restoreStateFromSnapshot(snap) {
         if (!snap || !snap.common || !Array.isArray(snap.scenarios)) return;
         const c = snap.common;
-        document.getElementById('input-current-age').value = c.currentAge ?? 39;
-        document.getElementById('input-withdrawal-age').value = c.withdrawalAge ?? 60;
-        document.getElementById('input-end-age').value = c.endAge ?? 95;
-        document.getElementById('input-initial-amount').value = c.initialAmount ?? 1080;
-        document.getElementById('input-monthly-contrib').value = c.monthlyContrib ?? 30;
-        document.getElementById('input-monthly-withdraw').value = c.monthlyWithdraw ?? 34;
+        document.getElementById('input-current-age').value = c.currentAge === '' || c.currentAge == null ? '' : c.currentAge;
+        document.getElementById('input-withdrawal-age').value = c.withdrawalAge === '' || c.withdrawalAge == null ? '' : c.withdrawalAge;
+        document.getElementById('input-end-age').value = c.endAge === '' || c.endAge == null ? '' : c.endAge;
+        document.getElementById('input-initial-amount').value = c.initialAmount === '' || c.initialAmount == null ? '' : c.initialAmount;
+        document.getElementById('input-monthly-contrib').value = c.monthlyContrib === '' || c.monthlyContrib == null ? '' : c.monthlyContrib;
+        document.getElementById('input-monthly-withdraw').value = c.monthlyWithdraw === '' || c.monthlyWithdraw == null ? '' : c.monthlyWithdraw;
 
         commonEvents = (snap.commonEvents || []).map((ev, idx) => ({
             id: parseIntOr(ev.id, idx + 1),
@@ -984,12 +981,12 @@
             return {
                 v: 6,
                 common: {
-                    currentAge: Number(data.c[0]),
-                    withdrawalAge: Number(data.c[1]),
-                    endAge: Number(data.c[2]),
-                    initialAmount: Number(data.c[3]),
-                    monthlyContrib: Number(data.c[4]),
-                    monthlyWithdraw: Number(data.c[5])
+                    currentAge: data.c[0] === '' || data.c[0] == null ? '' : Number(data.c[0]),
+                    withdrawalAge: data.c[1] === '' || data.c[1] == null ? '' : Number(data.c[1]),
+                    endAge: data.c[2] === '' || data.c[2] == null ? '' : Number(data.c[2]),
+                    initialAmount: data.c[3] === '' || data.c[3] == null ? '' : Number(data.c[3]),
+                    monthlyContrib: data.c[4] === '' || data.c[4] == null ? '' : Number(data.c[4]),
+                    monthlyWithdraw: data.c[5] === '' || data.c[5] == null ? '' : Number(data.c[5])
                 },
                 commonEvents: (data.e || []).map((ev, i) => ({
                     id: i + 1,
@@ -1119,7 +1116,7 @@
             }
             clearTimeout(resetConfirmTimer);
             resetConfirmTimer = setTimeout(disarmResetButton, 3500);
-            showToast('誤操作防止のため、もう一度「初期値へ戻す」を押すとリセットされます', 'warn');
+            showToast('誤操作防止のため、もう一度ボタンを押すと初期状態へリセットされます', 'warn');
             return;
         }
         disarmResetButton();
@@ -1128,7 +1125,7 @@
         restoreStateFromSnapshot(createFactoryDefaultSnapshot());
         updateDefaultStatusBadge();
         triggerSimulation(false);
-        showToast('標準の初期設定へリセットしました', 'info');
+        showToast('初期状態（未入力）へリセットしました', 'info');
     }
 
     function updateDefaultStatusBadge() {
@@ -1260,42 +1257,81 @@
         if (panel) panel.classList.toggle('hidden');
     }
 
+    function captureRawCommonConfig() {
+        const readIntRaw = (id) => {
+            const raw = document.getElementById(id)?.value?.trim() ?? '';
+            if (raw === '') return '';
+            const n = parseInt(raw, 10);
+            return Number.isFinite(n) ? n : '';
+        };
+        const readFloatRaw = (id) => {
+            const raw = document.getElementById(id)?.value?.trim() ?? '';
+            if (raw === '') return '';
+            const n = parseFloat(raw);
+            return Number.isFinite(n) ? Math.max(0, n) : '';
+        };
+        return {
+            currentAge: readIntRaw('input-current-age'),
+            withdrawalAge: readIntRaw('input-withdrawal-age'),
+            endAge: readIntRaw('input-end-age'),
+            initialAmount: readFloatRaw('input-initial-amount'),
+            monthlyContrib: readFloatRaw('input-monthly-contrib'),
+            monthlyWithdraw: readFloatRaw('input-monthly-withdraw')
+        };
+    }
+
+    function isCommonConfigReady() {
+        const raw = captureRawCommonConfig();
+        return raw.currentAge !== '' && raw.withdrawalAge !== '' && raw.endAge !== '';
+    }
+
     function getCommonConfig(syncInputs = false) {
         const elCur = document.getElementById('input-current-age');
         const elWit = document.getElementById('input-withdrawal-age');
         const elEnd = document.getElementById('input-end-age');
-        const currentAge = Math.max(0, Math.min(95, parseIntOr(elCur.value, 39)));
-        const withdrawalAge = Math.max(currentAge + 1, Math.min(110, parseIntOr(elWit.value, 60)));
-        const endAge = Math.max(withdrawalAge + 1, Math.min(120, parseIntOr(elEnd.value, 95)));
+        const raw = captureRawCommonConfig();
+        if (raw.currentAge === '' || raw.withdrawalAge === '' || raw.endAge === '') {
+            return null;
+        }
+        const currentAge = Math.max(0, Math.min(95, raw.currentAge));
+        const withdrawalAge = Math.max(currentAge + 1, Math.min(110, raw.withdrawalAge));
+        const endAge = Math.max(withdrawalAge + 1, Math.min(120, raw.endAge));
 
         if (syncInputs) {
             let adjusted = false;
-            if (String(elCur.value) !== String(currentAge)) { elCur.value = currentAge; adjusted = true; }
-            if (String(elWit.value) !== String(withdrawalAge)) { elWit.value = withdrawalAge; adjusted = true; }
-            if (String(elEnd.value) !== String(endAge)) { elEnd.value = endAge; adjusted = true; }
+            if (String(elCur.value).trim() !== String(currentAge)) { elCur.value = currentAge; adjusted = true; }
+            if (String(elWit.value).trim() !== String(withdrawalAge)) { elWit.value = withdrawalAge; adjusted = true; }
+            if (String(elEnd.value).trim() !== String(endAge)) { elEnd.value = endAge; adjusted = true; }
             if (adjusted) {
                 showToast(`年齢の整合性を自動調整しました（現在${currentAge}歳 / 取崩${withdrawalAge}歳 / 終了${endAge}歳）`, 'info');
             }
         }
 
-        const initialAmount = Math.max(0, parseFloatOr(document.getElementById('input-initial-amount').value, 0));
-        const monthlyContrib = Math.max(0, parseFloatOr(document.getElementById('input-monthly-contrib').value, 0));
-        const monthlyWithdraw = Math.max(0, parseFloatOr(document.getElementById('input-monthly-withdraw').value, 0));
+        const initialAmount = raw.initialAmount === '' ? 0 : raw.initialAmount;
+        const monthlyContrib = raw.monthlyContrib === '' ? 0 : raw.monthlyContrib;
+        const monthlyWithdraw = raw.monthlyWithdraw === '' ? 0 : raw.monthlyWithdraw;
         return { currentAge, withdrawalAge, endAge, initialAmount, monthlyContrib, monthlyWithdraw };
     }
 
     function onCommonAgeCommit() {
-        getCommonConfig(true);
+        if (isCommonConfigReady()) {
+            getCommonConfig(true);
+        }
         updateMobileSummaryBar();
     }
 
     function updateMobileSummaryBar() {
-        const c = getCommonConfig();
+        const c = getCommonConfig(false);
         const el = document.getElementById('mobile-summary-text');
+        const hint = document.getElementById('summary-ages-hint');
+        if (!c) {
+            if (el) el.textContent = `条件未入力（年齢・金額を入力してください） / ${scenarios.length}シナリオ`;
+            if (hint) hint.textContent = '基本パラメータを入力して実行してください';
+            return;
+        }
         if (el) {
             el.textContent = `${c.currentAge}〜${c.endAge}歳(取崩${c.withdrawalAge}歳) / 積立${c.monthlyContrib}万 / 取崩${c.monthlyWithdraw}万 / ${scenarios.length}シナリオ`;
         }
-        const hint = document.getElementById('summary-ages-hint');
         if (hint) {
             hint.textContent = `${c.withdrawalAge}歳取崩開始 → ${c.endAge}歳終了`;
         }
@@ -1357,10 +1393,12 @@
     // 共通ライフイベント CRUD
     // =========================================================================
     function addCommonEvent(type) {
-        const c = getCommonConfig();
-        const defaultAge = type === 'withdraw' ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 3);
+        const c = getCommonConfig(false);
+        const defaultAge = c
+            ? Math.max(c.currentAge, type === 'withdraw' ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 3))
+            : (type === 'withdraw' ? 65 : 40);
         const defaultAmt = type === 'lump' ? 100 : (type === 'contrib' ? 20 : 10);
-        commonEvents.push({ id: nextEventId++, age: Math.max(c.currentAge, defaultAge), type, amount: defaultAmt });
+        commonEvents.push({ id: nextEventId++, age: defaultAge, type, amount: defaultAmt });
         renderCommonEvents();
         markDirtyAndMaybeRecalc();
     }
@@ -1387,7 +1425,7 @@
         if (badge) badge.textContent = `${commonEvents.length}件`;
         if (preview) {
             if (commonEvents.length === 0) {
-                preview.textContent = '登録なし（クリックして追加）';
+                preview.textContent = '登録なし（開いて追加）';
             } else {
                 const labelMap = { lump: 'スポット', contrib: '積立', withdraw: '取崩' };
                 const sorted = [...commonEvents].sort((a, b) => a.age - b.age);
@@ -1405,21 +1443,27 @@
             return;
         }
         container.innerHTML = commonEvents.map(ev => `
-            <div class="flex items-center gap-1 bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
-                <input type="number" inputmode="numeric" value="${ev.age}" min="0" max="120" oninput="updateCommonEvent(${ev.id}, 'age', this.value)" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center tabular-nums">
-                <span class="text-[11px] text-slate-500 shrink-0">歳</span>
-                <select onchange="updateCommonEvent(${ev.id}, 'type', this.value)" class="flex-1 min-w-0 px-1.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold">
-                    <option value="lump" ${ev.type === 'lump' ? 'selected' : ''}>スポット購入</option>
-                    <option value="contrib" ${ev.type === 'contrib' ? 'selected' : ''}>から積立変更</option>
-                    <option value="withdraw" ${ev.type === 'withdraw' ? 'selected' : ''}>から取崩変更</option>
-                </select>
-                <div class="relative w-20 shrink-0">
-                    <input type="number" inputmode="decimal" value="${ev.amount}" min="0" step="1" oninput="updateCommonEvent(${ev.id}, 'amount', this.value)" class="w-full pl-1.5 pr-5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-right tabular-nums">
-                    <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万</span>
+            <div class="bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                    <select onchange="updateCommonEvent(${ev.id}, 'type', this.value)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                        <option value="lump" ${ev.type === 'lump' ? 'selected' : ''}>スポット購入</option>
+                        <option value="contrib" ${ev.type === 'contrib' ? 'selected' : ''}>積立額変更</option>
+                        <option value="withdraw" ${ev.type === 'withdraw' ? 'selected' : ''}>取崩額変更</option>
+                    </select>
+                    <button type="button" onclick="removeCommonEvent(${ev.id})" title="削除" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
                 </div>
-                <button type="button" onclick="removeCommonEvent(${ev.id})" title="削除" class="p-1 text-slate-400 hover:text-rose-600 transition shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="relative">
+                        <input type="number" inputmode="numeric" value="${ev.age}" min="0" max="120" oninput="updateCommonEvent(${ev.id}, 'age', this.value)" class="w-full pl-2.5 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-right tabular-nums">
+                        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">歳</span>
+                    </div>
+                    <div class="relative">
+                        <input type="number" inputmode="decimal" value="${ev.amount}" min="0" step="1" oninput="updateCommonEvent(${ev.id}, 'amount', this.value)" class="w-full pl-2.5 pr-7 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-right tabular-nums">
+                        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">万</span>
+                    </div>
+                </div>
             </div>
         `).join('');
     }
@@ -1524,11 +1568,13 @@
     function addScenarioEvent(scId, type) {
         const sc = scenarios.find(s => s.id === scId);
         if (!sc) return;
-        const c = getCommonConfig();
-        const age = type === 'withdraw' ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 2);
+        const c = getCommonConfig(false);
+        const age = c
+            ? Math.max(c.currentAge, type === 'withdraw' ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 2))
+            : (type === 'withdraw' ? 65 : 40);
         const amount = type === 'lump' ? 100 : (type === 'contrib' ? 20 : 10);
         if (!sc.events) sc.events = [];
-        sc.events.push({ id: nextEventId++, age: Math.max(c.currentAge, age), type, amount });
+        sc.events.push({ id: nextEventId++, age, type, amount });
         renderScenarios();
         markDirtyAndMaybeRecalc();
     }
@@ -1603,28 +1649,38 @@
                                 </div>
                             </div>
                             <div class="flex items-center justify-between gap-1.5">
-                                <select onchange="updateScenarioField(${sc.id}, 'eventMode', this.value)" class="flex-1 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[10px] font-semibold">
+                                <select onchange="updateScenarioField(${sc.id}, 'eventMode', this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold">
                                     <option value="merge" ${sc.eventMode === 'merge' ? 'selected' : ''}>共通＋個別イベントを適用</option>
                                     <option value="only" ${sc.eventMode === 'only' ? 'selected' : ''}>個別イベントのみ適用</option>
                                 </select>
                                 <button type="button" onclick="copyCommonEventsToScenario(${sc.id})" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">共通をコピー</button>
                             </div>
                             <div class="flex flex-wrap gap-1">
-                                <button type="button" onclick="addScenarioEvent(${sc.id}, 'lump')" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">+スポット</button>
-                                <button type="button" onclick="addScenarioEvent(${sc.id}, 'contrib')" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold">+積立変更</button>
-                                <button type="button" onclick="addScenarioEvent(${sc.id}, 'withdraw')" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-bold">+取崩変更</button>
+                                <button type="button" onclick="addScenarioEvent(${sc.id}, 'lump')" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">＋スポット購入</button>
+                                <button type="button" onclick="addScenarioEvent(${sc.id}, 'contrib')" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold">＋積立額変更</button>
+                                <button type="button" onclick="addScenarioEvent(${sc.id}, 'withdraw')" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-bold">＋取崩額変更</button>
                             </div>
                             <div class="space-y-1.5">
                                 ${(sc.events || []).map(ev => `
-                                    <div class="flex items-center gap-1 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
-                                        <input type="number" inputmode="numeric" value="${ev.age}" min="0" max="120" oninput="updateScenarioEvent(${sc.id}, ${ev.id}, 'age', this.value)" class="w-14 px-1 py-0.5 rounded border border-slate-300 bg-white text-center font-bold tabular-nums">
-                                        <select onchange="updateScenarioEvent(${sc.id}, ${ev.id}, 'type', this.value)" class="flex-1 min-w-0 px-1 py-0.5 rounded border border-slate-300 bg-white text-[10px]">
-                                            <option value="lump" ${ev.type === 'lump' ? 'selected' : ''}>スポット</option>
-                                            <option value="contrib" ${ev.type === 'contrib' ? 'selected' : ''}>積立変更</option>
-                                            <option value="withdraw" ${ev.type === 'withdraw' ? 'selected' : ''}>取崩変更</option>
-                                        </select>
-                                        <input type="number" inputmode="decimal" value="${ev.amount}" min="0" oninput="updateScenarioEvent(${sc.id}, ${ev.id}, 'amount', this.value)" class="w-16 px-1 py-0.5 rounded border border-slate-300 bg-white text-right font-bold tabular-nums">
-                                        <button type="button" onclick="removeScenarioEvent(${sc.id}, ${ev.id})" class="text-slate-400 hover:text-rose-600 px-1">×</button>
+                                    <div class="bg-slate-50 p-2 rounded-lg border border-slate-200 space-y-1.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <select onchange="updateScenarioEvent(${sc.id}, ${ev.id}, 'type', this.value)" class="flex-1 min-w-0 px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-semibold">
+                                                <option value="lump" ${ev.type === 'lump' ? 'selected' : ''}>スポット購入</option>
+                                                <option value="contrib" ${ev.type === 'contrib' ? 'selected' : ''}>積立額変更</option>
+                                                <option value="withdraw" ${ev.type === 'withdraw' ? 'selected' : ''}>取崩額変更</option>
+                                            </select>
+                                            <button type="button" onclick="removeScenarioEvent(${sc.id}, ${ev.id})" title="削除" class="p-1 text-slate-400 hover:text-rose-600 shrink-0">×</button>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-1.5">
+                                            <div class="relative">
+                                                <input type="number" inputmode="numeric" value="${ev.age}" min="0" max="120" oninput="updateScenarioEvent(${sc.id}, ${ev.id}, 'age', this.value)" class="w-full pl-2 pr-6 py-1 rounded border border-slate-300 bg-white text-right font-bold tabular-nums">
+                                                <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">歳</span>
+                                            </div>
+                                            <div class="relative">
+                                                <input type="number" inputmode="decimal" value="${ev.amount}" min="0" oninput="updateScenarioEvent(${sc.id}, ${ev.id}, 'amount', this.value)" class="w-full pl-2 pr-6 py-1 rounded border border-slate-300 bg-white text-right font-bold tabular-nums">
+                                                <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万</span>
+                                            </div>
+                                        </div>
                                     </div>
                                 `).join('')}
                             </div>
@@ -1926,9 +1982,75 @@
         };
     }
 
+    function drawEmptyCanvasMessage(canvas, container, title, subtitle) {
+        if (!canvas || !container || container.clientWidth === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(12, 12, Math.max(10, width - 24), Math.max(10, height - 24));
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 13px Inter, "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, width / 2, height / 2 - 12);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 11px Inter, "Noto Sans JP", sans-serif';
+        ctx.fillText(subtitle, width / 2, height / 2 + 12);
+    }
+
+    function renderBlankEmptyState() {
+        computedResults = [];
+        histResults = [];
+        currentCommonCfg = null;
+        mcHoverIndex = -1;
+        histHoverIndex = -1;
+        const mcTip = document.getElementById('mc-tooltip');
+        if (mcTip) mcTip.classList.add('hidden');
+        const histTip = document.getElementById('hist-tooltip');
+        if (histTip) histTip.classList.add('hidden');
+
+        const pill = document.getElementById('calc-status-pill');
+        if (pill) {
+            pill.className = 'inline-flex items-center gap-1.5 font-bold text-slate-600';
+            pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span>条件未入力（入力後に実行）';
+        }
+        const mobileBadge = document.getElementById('mobile-dirty-badge');
+        if (mobileBadge) mobileBadge.classList.add('hidden');
+
+        updateMobileSummaryBar();
+        renderMcLegendBar();
+        renderMcSummaryCards();
+        populateMcTableScenarioSelect();
+        renderMcDetailTable();
+        redrawMcChart(true);
+        runHistoricalBacktest();
+    }
+
     async function triggerSimulation(fromUserButton = false) {
         const token = ++simRunToken;
         const commonCfg = getCommonConfig(true);
+        if (!commonCfg) {
+            renderBlankEmptyState();
+            if (fromUserButton) {
+                if (window.innerWidth < 1024) toggleMobileSettingsPanel(true);
+                showToast('現在年齢・取崩開始・終了年齢を入力してください', 'warn');
+                const firstEmpty = ['input-current-age', 'input-withdrawal-age', 'input-end-age']
+                    .map(id => document.getElementById(id))
+                    .find(el => el && el.value.trim() === '');
+                if (firstEmpty) firstEmpty.focus();
+            }
+            return;
+        }
         currentCommonCfg = commonCfg;
 
         if (fromUserButton && window.innerWidth < 1024) {
@@ -2459,6 +2581,18 @@
             return;
         }
 
+        if (!computedResults.length) {
+            const box = document.getElementById('path-render-status');
+            if (box) { box.classList.add('hidden'); box.classList.remove('inline-flex'); }
+            drawEmptyCanvasMessage(
+                canvas,
+                container,
+                '条件を入力してシミュレーションを実行してください',
+                '現在年齢・取崩開始・終了年齢・金額を入力するとグラフが表示されます'
+            );
+            return;
+        }
+
         const jobId = ++mcPathRenderJobId;
         const dpr = window.devicePixelRatio || 1;
         const width = container.clientWidth;
@@ -2691,7 +2825,16 @@
 
     function renderMcSummaryCards() {
         const container = document.getElementById('mc-summary-cards');
-        if (!container || !computedResults.length) return;
+        if (!container) return;
+        if (!computedResults.length) {
+            container.innerHTML = `
+                <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-1.5">
+                    <div class="text-sm font-extrabold text-slate-700">まだシミュレーション結果がありません</div>
+                    <p class="text-xs text-slate-500">基本パラメータ（年齢・金額）を入力して「シミュレーション実行」を押すか、保存済みの設定コード／プリセットを読み込んでください。</p>
+                </div>
+            `;
+            return;
+        }
         const endAge = currentCommonCfg ? currentCommonCfg.endAge : 95;
         const wAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
 
@@ -2775,7 +2918,11 @@
     function renderMcDetailTable() {
         const tbody = document.getElementById('mc-detail-table-body');
         const sel = document.getElementById('select-mc-table-scenario');
-        if (!tbody || !sel || !computedResults.length) return;
+        if (!tbody || !sel) return;
+        if (!computedResults.length) {
+            tbody.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>';
+            return;
+        }
         const res = computedResults.find(r => String(r.scenario.id) === sel.value) || computedResults[0];
         if (!res) return;
 
@@ -2857,7 +3004,24 @@
     }
 
     function runHistoricalBacktest() {
-        const commonCfg = getCommonConfig();
+        const commonCfg = getCommonConfig(false);
+        if (!commonCfg) {
+            histResults = [];
+            histHoverIndex = -1;
+            const note = document.getElementById('hist-selected-year-note');
+            if (note) note.textContent = '基本パラメータを入力すると試算されます';
+            const grid = document.getElementById('hist-kpi-grid');
+            if (grid) {
+                grid.innerHTML = '<div class="col-span-full rounded-xl bg-slate-50 border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">基本パラメータ（年齢・金額）を入力して実行すると、1972〜2025年の過去実績バックテストが表示されます。</div>';
+            }
+            const tbody = document.getElementById('hist-table-body');
+            if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>';
+            if (activeMainTab === 'hist') {
+                redrawHistLineChart();
+                redrawHistBarChart();
+            }
+            return;
+        }
         const sched = buildYearSchedule(commonCfg, null);
         const feePct = Math.max(0, Math.min(10, parseFloatOr(document.getElementById('hist-fee-input')?.value, 0.058)));
         const feeFactor = 1 - feePct / 100;
@@ -3037,7 +3201,11 @@
     function redrawHistLineChart() {
         const canvas = document.getElementById('hist-line-canvas');
         const container = document.getElementById('hist-line-container');
-        if (!canvas || !container || container.clientWidth === 0 || !histResults.length) return;
+        if (!canvas || !container || container.clientWidth === 0) return;
+        if (!histResults.length) {
+            drawEmptyCanvasMessage(canvas, container, '条件を入力してシミュレーションを実行してください', '1972〜2025年の開始年別推移グラフが表示されます');
+            return;
+        }
 
         const dpr = window.devicePixelRatio || 1;
         const width = container.clientWidth;
@@ -3240,7 +3408,11 @@
     function redrawHistBarChart() {
         const canvas = document.getElementById('hist-bar-canvas');
         const container = document.getElementById('hist-bar-container');
-        if (!canvas || !container || container.clientWidth === 0 || !histResults.length) return;
+        if (!canvas || !container || container.clientWidth === 0) return;
+        if (!histResults.length) {
+            drawEmptyCanvasMessage(canvas, container, '開始年別 最終資産残高', '基本パラメータを入力して実行すると表示されます');
+            return;
+        }
 
         const dpr = window.devicePixelRatio || 1;
         const width = container.clientWidth;
@@ -3589,6 +3761,9 @@
         bindCanvasInteractions();
         bindMobileInputViewportFix();
 
+        if (!isCommonConfigReady() && window.innerWidth < 1024) {
+            toggleMobileSettingsPanel(true);
+        }
         triggerSimulation(false);
     };
 </script>
