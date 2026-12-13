@@ -145,6 +145,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
                         </svg>
                         <h2 class="text-sm font-extrabold text-slate-800">条件設定</h2>
+                        <span id="settings-mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">年率別比較</span>
                     </div>
                     <div class="flex items-center gap-2.5">
                         <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
@@ -380,10 +381,13 @@
                             <div class="flex flex-wrap gap-1.5">
                                 <button type="button" onclick="addCommonEvent('lump')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition">＋スポット購入</button>
                                 <button type="button" onclick="addCommonEvent('contrib')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold transition">＋積立額変更</button>
-                                <button type="button" onclick="addCommonEvent('withdraw')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-bold transition">＋取崩額変更</button>
-                                <button type="button" onclick="addCommonEvent('withdraw_rate')" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-bold transition">＋取崩率変更</button>
-                                <button type="button" onclick="addCommonEvent('withdraw_hybrid')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] font-bold transition">＋定額＋定率変更</button>
+                                <button type="button" id="btn-common-ev-withdraw" onclick="addCommonEvent('withdraw')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[11px] font-bold transition">＋取崩額変更</button>
+                                <button type="button" id="btn-common-ev-withdraw-rate" onclick="addCommonEvent('withdraw_rate')" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[11px] font-bold transition">＋取崩率変更</button>
+                                <button type="button" id="btn-common-ev-withdraw-hybrid" onclick="addCommonEvent('withdraw_hybrid')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] font-bold transition">＋定額＋定率変更</button>
                             </div>
+                            <p id="wdcmp-events-notice" class="hidden text-[10px] text-indigo-800 bg-indigo-50/80 border border-indigo-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                                ※ 取崩方式比較では、各方式の設定を優先するため共通の取崩変更は適用されません（スポット購入・積立額変更のみ全方式に反映）。方式ごとの途中変更は「3. 比較する取崩方式」の各カード内「個別イベント」で設定してください。
+                            </p>
                             <div id="common-events-list" class="space-y-1.5"></div>
                         </div>
                     </section>
@@ -821,6 +825,8 @@
     let scenarios = [];
     let withdrawCompareCfg = { returnRate: 5.0, riskRate: 15.0 };
     let withdrawScenarios = [];
+    let mcTabConditions = null;
+    let wdcmpTabConditions = null;
     let computedResults = [];
     let currentCommonCfg = null;
     let activeMainTab = 'mc';
@@ -1028,6 +1034,84 @@
         return activeMainTab === 'wdcmp';
     }
 
+    function isWithdrawEventType(t) {
+        return t === 'withdraw' || t === 'withdraw_rate' || t === 'withdraw_hybrid';
+    }
+
+    function cloneCommonConfigObj(c) {
+        if (!c) return createFactoryDefaultSnapshot().common;
+        return {
+            currentAge: c.currentAge === '' || c.currentAge == null ? '' : c.currentAge,
+            withdrawalAge: c.withdrawalAge === '' || c.withdrawalAge == null ? '' : c.withdrawalAge,
+            endAge: c.endAge === '' || c.endAge == null ? '' : c.endAge,
+            initialAmount: c.initialAmount === '' || c.initialAmount == null ? '' : c.initialAmount,
+            monthlyContrib: c.monthlyContrib === '' || c.monthlyContrib == null ? '' : c.monthlyContrib,
+            monthlyWithdraw: c.monthlyWithdraw === '' || c.monthlyWithdraw == null ? '' : c.monthlyWithdraw,
+            inflationRate: c.inflationRate != null && c.inflationRate !== '' ? c.inflationRate : 0,
+            withdrawMode: ['fixed', 'rate', 'rate_capped', 'hybrid'].includes(c.withdrawMode) ? c.withdrawMode : 'fixed',
+            withdrawRate: c.withdrawRate != null && c.withdrawRate !== '' ? c.withdrawRate : 4.0,
+            withdrawFloor: c.withdrawFloor != null && c.withdrawFloor !== '' ? c.withdrawFloor : 10,
+            withdrawCap: c.withdrawCap != null && c.withdrawCap !== '' ? c.withdrawCap : 40,
+            taxMode: c.taxMode === 'taxed' ? 'taxed' : 'none',
+            nisaLimit: c.nisaLimit != null && c.nisaLimit !== '' ? c.nisaLimit : 1800
+        };
+    }
+
+    function applyCommonInputsToDOM(c) {
+        const cfg = cloneCommonConfigObj(c);
+        const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        setEl('input-current-age', cfg.currentAge);
+        setEl('input-withdrawal-age', cfg.withdrawalAge);
+        setEl('input-end-age', cfg.endAge);
+        setEl('input-initial-amount', cfg.initialAmount);
+        setEl('input-monthly-contrib', cfg.monthlyContrib);
+        setEl('input-monthly-withdraw', cfg.monthlyWithdraw);
+        setEl('input-inflation-rate', cfg.inflationRate);
+        setEl('input-withdraw-mode', cfg.withdrawMode);
+        setEl('input-withdraw-rate', cfg.withdrawRate);
+        setEl('input-withdraw-floor', cfg.withdrawFloor);
+        setEl('input-withdraw-cap', cfg.withdrawCap);
+        setEl('input-tax-mode', cfg.taxMode);
+        setEl('input-nisa-limit', cfg.nisaLimit);
+        syncAdvancedOptionVisibility();
+    }
+
+    function saveCurrentDOMToTabConditions(tab) {
+        const pack = {
+            common: cloneCommonConfigObj(captureRawCommonConfig()),
+            commonEvents: commonEvents.map(cloneEventRecord)
+        };
+        if (tab === 'wdcmp') wdcmpTabConditions = pack;
+        else mcTabConditions = pack;
+    }
+
+    function hasBasicAgesFilled(c) {
+        return !!(c && (c.currentAge !== '' || c.withdrawalAge !== '' || c.endAge !== ''));
+    }
+
+    function updateSettingsModeChrome() {
+        const isWd = isWithdrawCompareMode();
+        const badge = document.getElementById('settings-mode-badge');
+        if (badge) {
+            if (isWd) {
+                badge.textContent = '取崩方式比較';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800';
+            } else if (activeMainTab === 'hist') {
+                badge.textContent = 'オルカン実績';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            } else {
+                badge.textContent = '年率別比較';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+            }
+        }
+        ['btn-common-ev-withdraw', 'btn-common-ev-withdraw-rate', 'btn-common-ev-withdraw-hybrid'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('hidden', isWd);
+        });
+        const notice = document.getElementById('wdcmp-events-notice');
+        if (notice) notice.classList.toggle('hidden', !isWd);
+    }
+
     function getActiveScenarioList() {
         return isWithdrawCompareMode() ? withdrawScenarios : scenarios;
     }
@@ -1132,10 +1216,13 @@
     }
 
     function captureCurrentSnapshot() {
+        saveCurrentDOMToTabConditions(activeMainTab === 'wdcmp' ? 'wdcmp' : 'mc');
+        const mcPack = mcTabConditions || { common: captureRawCommonConfig(), commonEvents: commonEvents.map(cloneEventRecord) };
+        const wdPack = wdcmpTabConditions;
         return {
             v: 6,
-            common: captureRawCommonConfig(),
-            commonEvents: commonEvents.map(cloneEventRecord),
+            common: cloneCommonConfigObj(mcPack.common),
+            commonEvents: (mcPack.commonEvents || []).map(cloneEventRecord),
             scenarios: scenarios.map(sc => ({
                 id: sc.id,
                 name: sc.name,
@@ -1153,6 +1240,8 @@
             withdrawCompare: {
                 returnRate: withdrawCompareCfg.returnRate,
                 riskRate: withdrawCompareCfg.riskRate,
+                common: wdPack ? cloneCommonConfigObj(wdPack.common) : null,
+                commonEvents: wdPack ? (wdPack.commonEvents || []).map(cloneEventRecord) : null,
                 scenarios: withdrawScenarios.map(sc => ({
                     id: sc.id,
                     name: sc.name,
@@ -1177,24 +1266,24 @@
 
     function restoreStateFromSnapshot(snap) {
         if (!snap || !snap.common || !Array.isArray(snap.scenarios)) return;
-        const c = snap.common;
-        document.getElementById('input-current-age').value = c.currentAge === '' || c.currentAge == null ? '' : c.currentAge;
-        document.getElementById('input-withdrawal-age').value = c.withdrawalAge === '' || c.withdrawalAge == null ? '' : c.withdrawalAge;
-        document.getElementById('input-end-age').value = c.endAge === '' || c.endAge == null ? '' : c.endAge;
-        document.getElementById('input-initial-amount').value = c.initialAmount === '' || c.initialAmount == null ? '' : c.initialAmount;
-        document.getElementById('input-monthly-contrib').value = c.monthlyContrib === '' || c.monthlyContrib == null ? '' : c.monthlyContrib;
-        document.getElementById('input-monthly-withdraw').value = c.monthlyWithdraw === '' || c.monthlyWithdraw == null ? '' : c.monthlyWithdraw;
         const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-        setEl('input-inflation-rate', c.inflationRate != null && c.inflationRate !== '' ? c.inflationRate : 0);
-        setEl('input-withdraw-mode', ['fixed', 'rate', 'rate_capped', 'hybrid'].includes(c.withdrawMode) ? c.withdrawMode : 'fixed');
-        setEl('input-withdraw-rate', c.withdrawRate != null && c.withdrawRate !== '' ? c.withdrawRate : 4.0);
-        setEl('input-withdraw-floor', c.withdrawFloor != null && c.withdrawFloor !== '' ? c.withdrawFloor : 10);
-        setEl('input-withdraw-cap', c.withdrawCap != null && c.withdrawCap !== '' ? c.withdrawCap : 40);
-        setEl('input-tax-mode', c.taxMode === 'taxed' ? 'taxed' : 'none');
-        setEl('input-nisa-limit', c.nisaLimit != null && c.nisaLimit !== '' ? c.nisaLimit : 1800);
-        syncAdvancedOptionVisibility();
+        const mcCommon = cloneCommonConfigObj(snap.common);
+        const mcEvs = (snap.commonEvents || []).map((ev, idx) => sanitizeEventRecord(ev, idx + 1));
+        mcTabConditions = { common: mcCommon, commonEvents: mcEvs };
 
-        commonEvents = (snap.commonEvents || []).map((ev, idx) => sanitizeEventRecord(ev, idx + 1));
+        const wd = snap.withdrawCompare;
+        if (wd && wd.common) {
+            wdcmpTabConditions = {
+                common: cloneCommonConfigObj(wd.common),
+                commonEvents: (wd.commonEvents || []).map((ev, idx) => sanitizeEventRecord(ev, 500 + idx))
+            };
+        } else {
+            wdcmpTabConditions = null;
+        }
+
+        const activePack = (isWithdrawCompareMode() && wdcmpTabConditions) ? wdcmpTabConditions : mcTabConditions;
+        applyCommonInputsToDOM(activePack.common);
+        commonEvents = activePack.commonEvents.map(cloneEventRecord);
 
         const srcScenarios = snap.scenarios.length > 0 ? snap.scenarios : createFactoryDefaultSnapshot().scenarios;
         scenarios = srcScenarios.slice(0, 5).map((sc, idx) => ({
@@ -1212,7 +1301,6 @@
             events: (sc.events || []).map((ev, eIdx) => sanitizeEventRecord(ev, 1000 + idx * 100 + eIdx))
         }));
 
-        const wd = snap.withdrawCompare;
         const wdRet = wd && wd.returnRate != null ? clampReturnRate(wd.returnRate) : 5.0;
         const wdRisk = wd && wd.riskRate != null ? clampRiskRate(wd.riskRate) : 15.0;
         withdrawCompareCfg = { returnRate: wdRet, riskRate: wdRisk };
@@ -1250,6 +1338,7 @@
         nextScenarioId = Math.max(10, ...scenarios.map(s => s.id)) + 1;
         nextWithdrawScenarioId = Math.max(201, ...withdrawScenarios.map(s => s.id)) + 1;
 
+        updateSettingsModeChrome();
         renderCommonEvents();
         renderScenarios();
         updateWithdrawCompareBanner();
@@ -1312,7 +1401,21 @@
                     (sc.events || []).map(ev => ev.type === 'withdraw_hybrid'
                         ? [ev.age, 'h', ev.amount, ev.rate ?? 2]
                         : [ev.age, ev.type === 'withdraw_rate' ? 'r' : ev.type[0], ev.amount])
-                ])
+                ]),
+                snap.withdrawCompare.common ? [
+                    snap.withdrawCompare.common.currentAge,
+                    snap.withdrawCompare.common.withdrawalAge,
+                    snap.withdrawCompare.common.endAge,
+                    snap.withdrawCompare.common.initialAmount,
+                    snap.withdrawCompare.common.monthlyContrib,
+                    snap.withdrawCompare.common.monthlyWithdraw,
+                    snap.withdrawCompare.common.inflationRate ?? 0,
+                    snap.withdrawCompare.common.taxMode || 'none',
+                    snap.withdrawCompare.common.nisaLimit ?? 1800
+                ] : null,
+                Array.isArray(snap.withdrawCompare.commonEvents) ? snap.withdrawCompare.commonEvents.map(ev => ev.type === 'withdraw_hybrid'
+                    ? [ev.age, 'h', ev.amount, ev.rate ?? 2]
+                    : [ev.age, ev.type === 'withdraw_rate' ? 'r' : ev.type[0], ev.amount]) : null
             ];
         }
         const json = JSON.stringify(compact);
@@ -1384,6 +1487,27 @@
                 withdrawCompare: Array.isArray(data.wd) && Array.isArray(data.wd[2]) ? {
                     returnRate: Number(data.wd[0] ?? 5.0),
                     riskRate: Number(data.wd[1] ?? 15.0),
+                    common: Array.isArray(data.wd[3]) ? {
+                        currentAge: data.wd[3][0] === '' || data.wd[3][0] == null ? '' : Number(data.wd[3][0]),
+                        withdrawalAge: data.wd[3][1] === '' || data.wd[3][1] == null ? '' : Number(data.wd[3][1]),
+                        endAge: data.wd[3][2] === '' || data.wd[3][2] == null ? '' : Number(data.wd[3][2]),
+                        initialAmount: data.wd[3][3] === '' || data.wd[3][3] == null ? '' : Number(data.wd[3][3]),
+                        monthlyContrib: data.wd[3][4] === '' || data.wd[3][4] == null ? '' : Number(data.wd[3][4]),
+                        monthlyWithdraw: data.wd[3][5] === '' || data.wd[3][5] == null ? '' : Number(data.wd[3][5]),
+                        inflationRate: data.wd[3][6] != null ? Number(data.wd[3][6]) : 0,
+                        withdrawMode: 'fixed',
+                        withdrawRate: 4.0,
+                        withdrawFloor: 10,
+                        withdrawCap: 40,
+                        taxMode: data.wd[3][7] ? String(data.wd[3][7]) : 'none',
+                        nisaLimit: data.wd[3][8] != null ? Number(data.wd[3][8]) : 1800
+                    } : null,
+                    commonEvents: Array.isArray(data.wd[4]) ? data.wd[4].map((ev, i) => {
+                        const t = typeMap[ev[1]] || 'lump';
+                        return t === 'withdraw_hybrid'
+                            ? { id: 500 + i, age: Number(ev[0]), type: t, amount: Number(ev[2]), rate: ev[3] != null ? Number(ev[3]) : 2 }
+                            : { id: 500 + i, age: Number(ev[0]), type: t, amount: Number(ev[2]) };
+                    }) : null,
                     scenarios: data.wd[2].map((sc, i) => ({
                         id: 101 + i,
                         name: String(sc[0] || `取崩方式${i + 1}`),
@@ -1939,6 +2063,7 @@
     }
 
     function onCommonInputChange() {
+        saveCurrentDOMToTabConditions(activeMainTab === 'wdcmp' ? 'wdcmp' : 'mc');
         markDirtyAndMaybeRecalc();
     }
 
@@ -2406,14 +2531,15 @@
     // =========================================================================
     // キャッシュフロースケジュール解決（モンテカルロ・過去実績で共通利用）
     // =========================================================================
-    function resolveEffectiveEvents(sc) {
-        if (!sc) return [...commonEvents];
+    function resolveEffectiveEvents(sc, ignoreCommonWithdraw = false) {
+        if (!sc) return ignoreCommonWithdraw ? commonEvents.filter(e => !isWithdrawEventType(e.type)) : [...commonEvents];
         const scEvs = sc.events || [];
         if (sc.eventMode === 'only') return [...scEvs];
         const merged = [];
-        const evKey = (e) => `${e.age}_${(e.type === 'withdraw' || e.type === 'withdraw_rate' || e.type === 'withdraw_hybrid') ? 'withdraw_any' : e.type}`;
+        const evKey = (e) => `${e.age}_${isWithdrawEventType(e.type) ? 'withdraw_any' : e.type}`;
         const scChangeKeys = new Set(scEvs.filter(e => e.type !== 'lump').map(evKey));
         commonEvents.forEach(ev => {
+            if (ignoreCommonWithdraw && isWithdrawEventType(ev.type)) return;
             if (ev.type !== 'lump' && scChangeKeys.has(evKey(ev))) return;
             merged.push(ev);
         });
@@ -2421,7 +2547,7 @@
         return merged;
     }
 
-    function buildYearSchedule(commonCfg, sc, overrideEvents = null) {
+    function buildYearSchedule(commonCfg, sc, overrideEvents = null, ignoreCommonWithdraw = false) {
         const startAge = commonCfg.currentAge;
         const withdrawAge = commonCfg.withdrawalAge;
         const endAge = commonCfg.endAge;
@@ -2436,7 +2562,7 @@
         const scWithdrawCap = (sc && sc.overrideWithdrawCap !== '' && sc.overrideWithdrawCap != null) ? Number(sc.overrideWithdrawCap) : (commonCfg.withdrawCap || 0);
         const rateModeForEvents = curWithdrawMode === 'rate_capped' ? 'rate_capped' : 'rate';
 
-        const effEvents = overrideEvents !== null ? overrideEvents : resolveEffectiveEvents(sc);
+        const effEvents = overrideEvents !== null ? overrideEvents : resolveEffectiveEvents(sc, ignoreCommonWithdraw);
         const lumpByAge = {};
         const contribByAge = {};
         const withdrawChangeByAge = {};
@@ -2568,7 +2694,7 @@
     }
 
     async function simulateSingleScenarioAsync(commonCfg, sc, token, onChunkProgress, useCommonSeed = false) {
-        const sched = buildYearSchedule(commonCfg, sc);
+        const sched = buildYearSchedule(commonCfg, sc, null, useCommonSeed);
         const numPoints = sched.yearsCount + 1;
         const mu = Math.max(-0.95, Math.min(1.0, clampReturnRate(sc.returnRate) / 100));
         const sigma = clampRiskRate(sc.riskRate) / 100;
@@ -3449,9 +3575,33 @@
     // =========================================================================
     function switchMainTab(tab) {
         const prevTab = activeMainTab;
+        if (prevTab !== tab) {
+            saveCurrentDOMToTabConditions(prevTab === 'wdcmp' ? 'wdcmp' : 'mc');
+        }
         activeMainTab = tab;
         hideMcTooltip();
         hideHistTooltip();
+
+        const switchedPool = (prevTab === 'wdcmp') !== (tab === 'wdcmp');
+        if (switchedPool) {
+            if (tab === 'wdcmp') {
+                if (!wdcmpTabConditions) {
+                    const srcPack = mcTabConditions || { common: captureRawCommonConfig(), commonEvents: [] };
+                    wdcmpTabConditions = {
+                        common: cloneCommonConfigObj(srcPack.common),
+                        commonEvents: (srcPack.commonEvents || []).filter(e => !isWithdrawEventType(e.type)).map(cloneEventRecord)
+                    };
+                }
+                applyCommonInputsToDOM(wdcmpTabConditions.common);
+                commonEvents = (wdcmpTabConditions.commonEvents || []).map(cloneEventRecord);
+            } else {
+                if (mcTabConditions) {
+                    applyCommonInputsToDOM(mcTabConditions.common);
+                    commonEvents = (mcTabConditions.commonEvents || []).map(cloneEventRecord);
+                }
+            }
+        }
+
         const viewMc = document.getElementById('view-mc');
         const viewHist = document.getElementById('view-hist');
         const btnMc = document.getElementById('tab-btn-mc');
@@ -3466,6 +3616,8 @@
         if (btnWd) btnWd.className = tab === 'wdcmp' ? activeWdCls : inactiveCls;
         if (btnHist) btnHist.className = tab === 'hist' ? activeCls : inactiveCls;
 
+        updateSettingsModeChrome();
+        renderCommonEvents();
         renderScenarios();
         updateWithdrawCompareBanner();
         updateMobileSummaryBar();
@@ -3473,8 +3625,7 @@
         if (tab === 'mc' || tab === 'wdcmp') {
             viewMc.classList.remove('hidden');
             viewHist.classList.add('hidden');
-            const needRecalc = (prevTab === 'wdcmp') !== (tab === 'wdcmp');
-            if (needRecalc) {
+            if (switchedPool) {
                 triggerSimulation(false);
             } else {
                 requestAnimationFrame(() => redrawMcChart(true));
@@ -3482,6 +3633,9 @@
         } else {
             viewMc.classList.add('hidden');
             viewHist.classList.remove('hidden');
+            if (switchedPool) {
+                runHistoricalBacktest();
+            }
             requestAnimationFrame(() => {
                 redrawHistLineChart();
                 redrawHistBarChart();
