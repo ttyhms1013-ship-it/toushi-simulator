@@ -2112,16 +2112,21 @@
     // =========================================================================
     // 共通ライフイベント CRUD
     // =========================================================================
-    function addCommonEvent(type) {
+    function getDefaultEventParams(type) {
         const c = getCommonConfig(false);
         const isW = type === 'withdraw' || type === 'withdraw_rate' || type === 'withdraw_hybrid';
-        const defaultAge = c
+        const age = c
             ? Math.max(c.currentAge, isW ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 3))
             : (isW ? 65 : 40);
-        const defaultAmt = type === 'lump' ? 100 : (type === 'contrib' ? 20 : (type === 'withdraw_rate' ? 4 : 10));
-        const ev = { id: nextEventId++, age: defaultAge, type, amount: defaultAmt };
+        const amountMap = { lump: 50, contrib: 5, withdraw: 5, withdraw_rate: 4, withdraw_hybrid: 5 };
+        const amount = amountMap[type] ?? 5;
+        const ev = { id: nextEventId++, age, type, amount };
         if (type === 'withdraw_hybrid') ev.rate = 2;
-        commonEvents.push(ev);
+        return ev;
+    }
+
+    function addCommonEvent(type) {
+        commonEvents.push(getDefaultEventParams(type));
         renderCommonEvents();
         markDirtyAndMaybeRecalc();
     }
@@ -2357,16 +2362,8 @@
     function addScenarioEvent(scId, type) {
         const sc = getActiveScenarioList().find(s => s.id === scId);
         if (!sc) return;
-        const c = getCommonConfig(false);
-        const isW = type === 'withdraw' || type === 'withdraw_rate' || type === 'withdraw_hybrid';
-        const age = c
-            ? Math.max(c.currentAge, isW ? Math.min(c.endAge - 1, c.withdrawalAge + 5) : Math.min(c.withdrawalAge - 1, c.currentAge + 2))
-            : (isW ? 65 : 40);
-        const amount = type === 'lump' ? 100 : (type === 'contrib' ? 20 : (type === 'withdraw_rate' ? 4 : 10));
         if (!sc.events) sc.events = [];
-        const ev = { id: nextEventId++, age, type, amount };
-        if (type === 'withdraw_hybrid') ev.rate = 2;
-        sc.events.push(ev);
+        sc.events.push(getDefaultEventParams(type));
         renderScenarios();
         markDirtyAndMaybeRecalc();
     }
