@@ -658,6 +658,8 @@
                                             <th class="py-2.5 px-3 text-center border-b border-slate-200">年齢</th>
                                             <th class="py-2.5 px-3 border-b border-slate-200">純累積元本</th>
                                             <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">残高 中央値</th>
+                                            <th class="py-2.5 px-3 border-b border-slate-200 text-teal-700">NISA残高(中央)</th>
+                                            <th class="py-2.5 px-3 border-b border-slate-200 text-violet-700">特定口座(中央)</th>
                                             <th class="py-2.5 px-3 border-b border-slate-200">残高 平均</th>
                                             <th class="py-2.5 px-3 border-b border-slate-200 text-emerald-700">最高値 (Max)</th>
                                             <th class="py-2.5 px-3 border-b border-slate-200">上位5%</th>
@@ -2817,11 +2819,15 @@
         if (sigma <= 0) {
             const monthlyFactor = Math.pow(1 + mu, dt);
             const balArr = new Float32Array(numPoints);
+            const nisaArr = new Float32Array(numPoints);
+            const taxArr = new Float32Array(numPoints);
             const wArr = new Float32Array(numPoints);
             const acc = initTaxAccounts(sched.initAmt, nisaLimit, taxEnabled);
             let cumW = 0;
             let depletedAge = null;
             balArr[0] = acc.nisaBal + acc.taxBal;
+            nisaArr[0] = acc.nisaBal;
+            taxArr[0] = acc.taxBal;
             wArr[0] = 0;
 
             for (let y = 0; y < sched.yearsCount; y++) {
@@ -2848,6 +2854,8 @@
                     depletedAge = yp.age + 1;
                 }
                 balArr[y + 1] = endBal;
+                nisaArr[y + 1] = acc.nisaBal;
+                taxArr[y + 1] = acc.taxBal;
                 wArr[y + 1] = cumW;
             }
 
@@ -2890,6 +2898,8 @@
                 withdrawPaths: wArr,
                 stats: {
                     balance: makeDetStats(balArr),
+                    nisa: makeDetStats(nisaArr),
+                    tax: makeDetStats(taxArr),
                     annualWithdraw: makeDetStats(annWArr),
                     withdraw: makeDetStats(wArr),
                     total: makeDetStats(totArr)
@@ -2909,6 +2919,8 @@
         } : randNormal;
 
         const balancePaths = new Float32Array(NUM_TRIALS * numPoints);
+        const nisaPaths = new Float32Array(NUM_TRIALS * numPoints);
+        const taxPaths = new Float32Array(NUM_TRIALS * numPoints);
         const withdrawPaths = new Float32Array(NUM_TRIALS * numPoints);
         const depletedAges = [];
 
@@ -2922,6 +2934,8 @@
                 let cumW = 0;
                 let depAge = null;
                 balancePaths[baseIdx] = acc.nisaBal + acc.taxBal;
+                nisaPaths[baseIdx] = acc.nisaBal;
+                taxPaths[baseIdx] = acc.taxBal;
                 withdrawPaths[baseIdx] = 0;
 
                 for (let y = 0; y < sched.yearsCount; y++) {
@@ -2952,6 +2966,8 @@
                         depAge = yp.age + 1;
                     }
                     balancePaths[baseIdx + y + 1] = endBal;
+                    nisaPaths[baseIdx + y + 1] = acc.nisaBal;
+                    taxPaths[baseIdx + y + 1] = acc.taxBal;
                     withdrawPaths[baseIdx + y + 1] = cumW;
                 }
                 if (depAge !== null) depletedAges.push(depAge);
@@ -2973,29 +2989,39 @@
             min: new Array(numPoints)
         });
         const balStats = initStatObj();
+        const nisaStats = initStatObj();
+        const taxStats = initStatObj();
         const annWStats = initStatObj();
         const wStats = initStatObj();
         const totStats = initStatObj();
         const survival = new Array(numPoints);
 
         const colBal = new Float32Array(NUM_TRIALS);
+        const colNisa = new Float32Array(NUM_TRIALS);
+        const colTax = new Float32Array(NUM_TRIALS);
         const colAnnW = new Float32Array(NUM_TRIALS);
         const colW = new Float32Array(NUM_TRIALS);
         const colTot = new Float32Array(NUM_TRIALS);
 
         for (let p = 0; p < numPoints; p++) {
-            let sumB = 0, sumAW = 0, sumW = 0, sumT = 0, alive = 0;
+            let sumB = 0, sumN = 0, sumTx = 0, sumAW = 0, sumW = 0, sumT = 0, alive = 0;
             for (let t = 0; t < NUM_TRIALS; t++) {
                 const idx = t * numPoints + p;
                 const b = balancePaths[idx];
+                const nb = nisaPaths[idx];
+                const tb = taxPaths[idx];
                 const w = withdrawPaths[idx];
                 const aw = p === 0 ? 0 : Math.max(0, w - withdrawPaths[idx - 1]);
                 const tot = b + w;
                 colBal[t] = b;
+                colNisa[t] = nb;
+                colTax[t] = tb;
                 colAnnW[t] = aw;
                 colW[t] = w;
                 colTot[t] = tot;
                 sumB += b;
+                sumN += nb;
+                sumTx += tb;
                 sumAW += aw;
                 sumW += w;
                 sumT += tot;
@@ -3010,6 +3036,22 @@
             balStats.median[p] = quantileSorted(colBal, 0.50);
             balStats.p95[p] = quantileSorted(colBal, 0.95);
             balStats.max[p] = colBal[NUM_TRIALS - 1];
+
+            colNisa.sort();
+            nisaStats.mean[p] = sumN / NUM_TRIALS;
+            nisaStats.min[p] = colNisa[0];
+            nisaStats.p05[p] = quantileSorted(colNisa, 0.05);
+            nisaStats.median[p] = quantileSorted(colNisa, 0.50);
+            nisaStats.p95[p] = quantileSorted(colNisa, 0.95);
+            nisaStats.max[p] = colNisa[NUM_TRIALS - 1];
+
+            colTax.sort();
+            taxStats.mean[p] = sumTx / NUM_TRIALS;
+            taxStats.min[p] = colTax[0];
+            taxStats.p05[p] = quantileSorted(colTax, 0.05);
+            taxStats.median[p] = quantileSorted(colTax, 0.50);
+            taxStats.p95[p] = quantileSorted(colTax, 0.95);
+            taxStats.max[p] = colTax[NUM_TRIALS - 1];
 
             colAnnW.sort();
             annWStats.mean[p] = sumAW / NUM_TRIALS;
@@ -3059,6 +3101,8 @@
             withdrawPaths,
             stats: {
                 balance: balStats,
+                nisa: nisaStats,
+                tax: taxStats,
                 annualWithdraw: annWStats,
                 withdraw: wStats,
                 total: totStats
@@ -4463,6 +4507,11 @@
                 const mn = displayVal(st.min[mcHoverIndex], mcHoverIndex);
                 const surv = res.survival[mcHoverIndex];
                 const annMed = res.stats.annualWithdraw ? displayVal(res.stats.annualWithdraw.median[mcHoverIndex], mcHoverIndex) : 0;
+                const nisaMed = res.stats.nisa ? displayVal(res.stats.nisa.median[mcHoverIndex], mcHoverIndex) : null;
+                const taxMed = res.stats.tax ? displayVal(res.stats.tax.median[mcHoverIndex], mcHoverIndex) : null;
+                const acctRow = (mcMetricMode === 'balance' || mcMetricMode === 'total') && nisaMed != null && taxMed != null
+                    ? `<div class="flex items-center justify-between gap-x-2 text-[10px] leading-tight tabular-nums mt-0.5"><span class="text-teal-300">NISA ${formatMan(nisaMed, true)}</span><span class="text-violet-300">特定 ${formatMan(taxMed, true)}</span></div>`
+                    : '';
                 const annSub = annMed > 0.05
                     ? (mcMetricMode === 'annualWithdraw'
                         ? `<span class="text-[10px] font-semibold text-amber-300 ml-1">(月${(annMed / 12).toFixed(1)}万)</span>`
@@ -4481,6 +4530,7 @@
                             <span>平 ${formatMan(mean, true)}・生 ${surv.toFixed(1)}%${mcMetricMode !== 'annualWithdraw' ? annSub : ''}</span>
                             <span><span class="text-emerald-300">高${formatMan(mx, true)}</span> / <span class="text-rose-300">低${formatMan(mn, true)}</span></span>
                         </div>
+                        ${acctRow}
                     </div>
                 `;
             }).join('');
@@ -4655,13 +4705,15 @@
         const sel = document.getElementById('select-mc-table-scenario');
         if (!tbody || !sel) return;
         if (!computedResults.length) {
-            tbody.innerHTML = '<tr><td colspan="12" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="14" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>';
             return;
         }
         const res = computedResults.find(r => String(r.scenario.id) === sel.value) || computedResults[0];
         if (!res) return;
 
         const st = res.stats.balance;
+        const nst = res.stats.nisa;
+        const txst = res.stats.tax;
         const awst = res.stats.annualWithdraw;
         const wst = res.stats.withdraw;
         const tst = res.stats.total;
@@ -4672,6 +4724,8 @@
                 <td class="py-2 px-3 text-center font-bold text-slate-700">${age}歳</td>
                 <td class="py-2 px-3 text-slate-600">${Math.round(displayVal(res.principal[i], i)).toLocaleString()}</td>
                 <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(st.median[i], i)).toLocaleString()}</td>
+                <td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(nst ? nst.median[i] : st.median[i], i)).toLocaleString()}</td>
+                <td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(txst ? txst.median[i] : 0, i)).toLocaleString()}</td>
                 <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(st.mean[i], i)).toLocaleString()}</td>
                 <td class="py-2 px-3 text-emerald-700 font-semibold">${Math.round(displayVal(st.max[i], i)).toLocaleString()}</td>
                 <td class="py-2 px-3 text-slate-600">${Math.round(displayVal(st.p95[i], i)).toLocaleString()}</td>
@@ -4687,11 +4741,13 @@
 
     function downloadMcCsv() {
         if (!computedResults.length) return;
-        const headers = ['シナリオ', '年利(%)', 'リスク(%)', '年齢', '純累積元本(万)', '計画累計取崩(万)', '残高_中央値(万)', '残高_平均(万)', '残高_最高値Max(万)', '残高_上位5%(万)', '残高_下位5%(万)', '残高_最低値Min(万)', '単年取崩_中央値(万)', '実効累計取崩_中央値(万)', '総価値_中央値(万)', '生存率(%)'];
+        const headers = ['シナリオ', '年利(%)', 'リスク(%)', '年齢', '純累積元本(万)', '計画累計取崩(万)', '残高_中央値(万)', 'NISA残高_中央値(万)', '特定口座残高_中央値(万)', '残高_平均(万)', '残高_最高値Max(万)', '残高_上位5%(万)', '残高_下位5%(万)', '残高_最低値Min(万)', '単年取崩_中央値(万)', '実効累計取崩_中央値(万)', '総価値_中央値(万)', '生存率(%)'];
         const rows = [headers.join(',')];
         computedResults.forEach(res => {
             const sc = res.scenario;
             const st = res.stats.balance;
+            const nst = res.stats.nisa;
+            const txst = res.stats.tax;
             const awst = res.stats.annualWithdraw;
             const wst = res.stats.withdraw;
             const tst = res.stats.total;
@@ -4704,6 +4760,8 @@
                     Math.round(res.principal[i]),
                     Math.round(res.plannedWithdraw[i]),
                     Math.round(st.median[i]),
+                    Math.round(nst ? nst.median[i] : st.median[i]),
+                    Math.round(txst ? txst.median[i] : 0),
                     Math.round(st.mean[i]),
                     Math.round(st.max[i]),
                     Math.round(st.p95[i]),
@@ -4780,6 +4838,8 @@
             let cumW = 0;
             let depletedAge = null;
             const balances = [acc.nisaBal + acc.taxBal];
+            const nisaBalances = [acc.nisaBal];
+            const taxBalances = [acc.taxBal];
             const withdraws = [0];
             const annualWithdraws = [0];
             const yearlyRecords = [];
@@ -4820,6 +4880,8 @@
                     depletedAge = yp.age + 1;
                 }
                 balances.push(bal);
+                nisaBalances.push(acc.nisaBal);
+                taxBalances.push(acc.taxBal);
                 withdraws.push(cumW);
                 annualWithdraws.push(yearW);
                 yearlyRecords.push({
@@ -4830,6 +4892,8 @@
                     fx: rec.fx,
                     appliedRet: (netAnnualFactor - 1) * 100,
                     balance: bal,
+                    nisaBalance: acc.nisaBal,
+                    taxBalance: acc.taxBal,
                     yearWithdraw: yearW,
                     cumWithdraw: cumW
                 });
@@ -4837,17 +4901,23 @@
 
             const completedYears = yearlyRecords.length;
             const finalBalance = balances[balances.length - 1];
+            const finalNisaBalance = nisaBalances[nisaBalances.length - 1];
+            const finalTaxBalance = taxBalances[taxBalances.length - 1];
             const plannedAtEnd = sched.plannedWithdraw[completedYears] || 0;
 
             histResults.push({
                 startYear,
                 ages: sched.ages.slice(0, completedYears + 1),
                 balances,
+                nisaBalances,
+                taxBalances,
                 withdraws,
                 annualWithdraws,
                 yearlyRecords,
                 completedYears,
                 finalBalance,
+                finalNisaBalance,
+                finalTaxBalance,
                 totalWithdraw: cumW,
                 plannedWithdraw: plannedAtEnd,
                 depletedAge
@@ -5120,6 +5190,8 @@
         const medVal = quantileSorted(sortedVals, 0.5);
         const selRes = histResults.find(r => r.startYear === histSelectedStartYear);
         const selBal = selRes && histHoverIndex < selRes.balances.length ? displayVal(selRes.balances[histHoverIndex], histHoverIndex) : null;
+        const selNisa = selRes && selRes.nisaBalances && histHoverIndex < selRes.nisaBalances.length ? displayVal(selRes.nisaBalances[histHoverIndex], histHoverIndex) : null;
+        const selTax = selRes && selRes.taxBalances && histHoverIndex < selRes.taxBalances.length ? displayVal(selRes.taxBalances[histHoverIndex], histHoverIndex) : null;
         const selRec = selRes && histHoverIndex > 0 ? selRes.yearlyRecords[histHoverIndex - 1] : null;
         const histModeBadge = (mcValueMode === 'real' && (currentCommonCfg?.inflationRate || 0) > 0)
             ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">実質</span>'
@@ -5132,6 +5204,12 @@
                     <span>${histSelectedStartYear}年開始 残高</span>
                     <span>${selBal != null ? formatMan(selBal, true) : '期間終了'}</span>
                 </div>
+                ${selNisa != null && selTax != null ? `
+                    <div class="flex justify-between gap-2 text-[10px]">
+                        <span class="text-teal-300">NISA ${formatMan(selNisa, true)}</span>
+                        <span class="text-violet-300">特定 ${formatMan(selTax, true)}</span>
+                    </div>
+                ` : ''}
                 ${selRec && selRec.yearWithdraw > 0.05 ? `
                     <div class="flex justify-between gap-2 text-amber-300 font-bold">
                         <span>単年取崩（月${(displayVal(selRec.yearWithdraw, histHoverIndex) / 12).toFixed(1)}万）</span>
@@ -5259,6 +5337,8 @@
                     <th class="py-2.5 px-3 text-center border-b border-slate-200">開始年</th>
                     <th class="py-2.5 px-3 border-b border-slate-200">経過年数</th>
                     <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">最終資産残高(万)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 text-teal-700">最終NISA(万)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 text-violet-700">最終特定(万)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200">実効累計取崩(万)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200 text-indigo-700">総価値(万)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200">計画累計取崩(万)</th>
@@ -5272,6 +5352,8 @@
                     <td class="py-2 px-3 text-center font-bold text-slate-800">${r.startYear}年</td>
                     <td class="py-2 px-3 text-slate-600">${r.completedYears}年</td>
                     <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(r.finalBalance, li)).toLocaleString()}</td>
+                    <td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(r.finalNisaBalance ?? r.finalBalance, li)).toLocaleString()}</td>
+                    <td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(r.finalTaxBalance ?? 0, li)).toLocaleString()}</td>
                     <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(r.totalWithdraw, li)).toLocaleString()}</td>
                     <td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(r.finalBalance + r.totalWithdraw, li)).toLocaleString()}</td>
                     <td class="py-2 px-3 text-slate-500">${Math.round(displayVal(r.plannedWithdraw, li)).toLocaleString()}</td>
@@ -5289,6 +5371,8 @@
                     <th class="py-2.5 px-3 border-b border-slate-200">為替(円)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200">適用年率(%)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">年末残高(万)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 text-teal-700">NISA残高(万)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 text-violet-700">特定口座(万)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200 text-amber-700">単年取崩(万)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200">累計取崩(万)</th>
                     <th class="py-2.5 px-3 border-b border-slate-200 text-indigo-700">総価値(万)</th>
@@ -5302,6 +5386,8 @@
                     <td class="py-2 px-3 text-slate-600">${rec.fx.toFixed(2)}</td>
                     <td class="py-2 px-3 font-bold ${rec.appliedRet >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${rec.appliedRet >= 0 ? '+' : ''}${rec.appliedRet.toFixed(2)}%</td>
                     <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(rec.balance, idx + 1)).toLocaleString()}</td>
+                    <td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(rec.nisaBalance ?? rec.balance, idx + 1)).toLocaleString()}</td>
+                    <td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(rec.taxBalance ?? 0, idx + 1)).toLocaleString()}</td>
                     <td class="py-2 px-3 font-semibold text-amber-700">${Math.round(displayVal(rec.yearWithdraw, idx + 1)).toLocaleString()}</td>
                     <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(rec.cumWithdraw, idx + 1)).toLocaleString()}</td>
                     <td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(rec.balance + rec.cumWithdraw, idx + 1)).toLocaleString()}</td>
@@ -5312,9 +5398,9 @@
 
     function downloadHistCsv() {
         if (!histResults.length) return;
-        const rows = [['開始年', '経過年数', '最終資産残高(万)', '実効累計取崩(万)', '総価値(万)', '計画累計取崩(万)', '枯渇年齢'].join(',')];
+        const rows = [['開始年', '経過年数', '最終資産残高(万)', '最終NISA残高(万)', '最終特定口座残高(万)', '実効累計取崩(万)', '総価値(万)', '計画累計取崩(万)', '枯渇年齢'].join(',')];
         histResults.forEach(r => {
-            rows.push([r.startYear, r.completedYears, Math.round(r.finalBalance), Math.round(r.totalWithdraw), Math.round(r.finalBalance + r.totalWithdraw), Math.round(r.plannedWithdraw), r.depletedAge || '完走'].join(','));
+            rows.push([r.startYear, r.completedYears, Math.round(r.finalBalance), Math.round(r.finalNisaBalance ?? r.finalBalance), Math.round(r.finalTaxBalance ?? 0), Math.round(r.totalWithdraw), Math.round(r.finalBalance + r.totalWithdraw), Math.round(r.plannedWithdraw), r.depletedAge || '完走'].join(','));
         });
         downloadBomCsv(rows.join('\r\n'), `orukan_historical_${histCurrency}.csv`);
         showToast('オルカン過去実績CSVをダウンロードしました', 'success');
