@@ -348,13 +348,31 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <div id="nisa-limit-row" class="hidden">
-                                        <label for="input-nisa-limit" class="block text-[11px] font-semibold text-slate-600 mb-1">非課税元本枠（NISA等）</label>
-                                        <div class="relative">
-                                            <input type="number" inputmode="decimal" id="input-nisa-limit" value="1800" min="0" step="100" oninput="onCommonInputChange()" class="w-full pl-2.5 pr-10 py-1.5 text-xs font-bold text-slate-800 border border-slate-300 rounded-xl bg-white tabular-nums">
-                                            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万円</span>
+                                    <div id="nisa-limit-row" class="hidden space-y-2">
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <div>
+                                                <label for="input-nisa-limit" class="block text-[11px] font-semibold text-slate-600 mb-1">NISA生涯枠</label>
+                                                <div class="relative">
+                                                    <input type="number" inputmode="decimal" id="input-nisa-limit" value="1800" min="0" step="100" oninput="onCommonInputChange()" class="w-full pl-2.5 pr-10 py-1.5 text-xs font-bold text-slate-800 border border-slate-300 rounded-xl bg-white tabular-nums">
+                                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万円</span>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label for="input-nisa-annual-limit" class="block text-[11px] font-semibold text-slate-600 mb-1">NISA年間上限</label>
+                                                <div class="relative">
+                                                    <input type="number" inputmode="decimal" id="input-nisa-annual-limit" value="360" min="0" step="60" oninput="onCommonInputChange()" class="w-full pl-2.5 pr-11 py-1.5 text-xs font-bold text-slate-800 border border-slate-300 rounded-xl bg-white tabular-nums">
+                                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 pointer-events-none">万/年</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <p class="text-[10px] text-slate-500 mt-1">※累計元本が非課税枠を超える比率に対し、売却益へ20.315%課税（手取り確保のため総額売却）する簡易モデルです。</p>
+                                        <div>
+                                            <label for="input-tax-withdraw-order" class="block text-[11px] font-semibold text-slate-600 mb-1">取り崩し順序</label>
+                                            <select id="input-tax-withdraw-order" onchange="onTaxModeChange()" class="w-full px-2 py-1.5 text-xs font-bold text-slate-800 border border-slate-300 rounded-xl bg-white">
+                                                <option value="taxable_first">特定口座から優先</option>
+                                                <option value="nisa_first">NISAから優先</option>
+                                            </select>
+                                        </div>
+                                        <p class="text-[10px] text-slate-500 leading-relaxed">※積立時はNISAを優先し、スポット購入＋毎月積立の合算が年間上限（既定360万円）または生涯枠（既定1,800万円）を超えた分を特定口座へ配分します（0入力で年間上限なし）。</p>
                                     </div>
                                 </div>
                             </div>
@@ -1053,7 +1071,9 @@
             withdrawFloor: c.withdrawFloor != null && c.withdrawFloor !== '' ? c.withdrawFloor : 10,
             withdrawCap: c.withdrawCap != null && c.withdrawCap !== '' ? c.withdrawCap : 40,
             taxMode: c.taxMode === 'taxed' ? 'taxed' : 'none',
-            nisaLimit: c.nisaLimit != null && c.nisaLimit !== '' ? c.nisaLimit : 1800
+            nisaLimit: c.nisaLimit != null && c.nisaLimit !== '' ? c.nisaLimit : 1800,
+            nisaAnnualLimit: c.nisaAnnualLimit != null && c.nisaAnnualLimit !== '' ? c.nisaAnnualLimit : 360,
+            taxWithdrawOrder: c.taxWithdrawOrder === 'nisa_first' ? 'nisa_first' : 'taxable_first'
         };
     }
 
@@ -1073,6 +1093,8 @@
         setEl('input-withdraw-cap', cfg.withdrawCap);
         setEl('input-tax-mode', cfg.taxMode);
         setEl('input-nisa-limit', cfg.nisaLimit);
+        setEl('input-nisa-annual-limit', cfg.nisaAnnualLimit);
+        setEl('input-tax-withdraw-order', cfg.taxWithdrawOrder || 'taxable_first');
         syncAdvancedOptionVisibility();
     }
 
@@ -1127,10 +1149,11 @@
         const wRate = (sc.overrideWithdrawRate !== '' && sc.overrideWithdrawRate != null) ? Number(sc.overrideWithdrawRate) : (commonCfg ? commonCfg.withdrawRate : 4.0);
         const wFl = (sc.overrideWithdrawFloor !== '' && sc.overrideWithdrawFloor != null) ? Number(sc.overrideWithdrawFloor) : (commonCfg ? commonCfg.withdrawFloor : 10);
         const wCp = (sc.overrideWithdrawCap !== '' && sc.overrideWithdrawCap != null) ? Number(sc.overrideWithdrawCap) : (commonCfg ? commonCfg.withdrawCap : 30);
-        if (mode === 'rate') return `定率 ${wRate}%/年`;
-        if (mode === 'rate_capped') return `定率${wRate}% (${wFl}〜${wCp}万)`;
-        if (mode === 'hybrid') return `定額${wAmt === '' ? '共通' : wAmt + '万'}+年${wRate}%`;
-        return wAmt === '' ? '定額(共通)' : `定額 ${wAmt}万/月`;
+        const ordTag = sc.overrideTaxWithdrawOrder === 'nisa_first' ? '・NISA優先' : (sc.overrideTaxWithdrawOrder === 'taxable_first' ? '・特定優先' : '');
+        if (mode === 'rate') return `定率 ${wRate}%/年${ordTag}`;
+        if (mode === 'rate_capped') return `定率${wRate}% (${wFl}〜${wCp}万)${ordTag}`;
+        if (mode === 'hybrid') return `定額${wAmt === '' ? '共通' : wAmt + '万'}+年${wRate}%${ordTag}`;
+        return (wAmt === '' ? '定額(共通)' : `定額 ${wAmt}万/月`) + ordTag;
     }
 
     function onWithdrawCompareParamChange() {
@@ -1198,7 +1221,9 @@
                 withdrawFloor: 10,
                 withdrawCap: 40,
                 taxMode: 'none',
-                nisaLimit: 1800
+                nisaLimit: 1800,
+                nisaAnnualLimit: 360,
+                taxWithdrawOrder: 'taxable_first'
             },
             commonEvents: [],
             scenarios: [
@@ -1257,6 +1282,7 @@
                     overrideWithdrawRate: sc.overrideWithdrawRate != null ? sc.overrideWithdrawRate : 4.0,
                     overrideWithdrawFloor: sc.overrideWithdrawFloor != null ? sc.overrideWithdrawFloor : 10,
                     overrideWithdrawCap: sc.overrideWithdrawCap != null ? sc.overrideWithdrawCap : 30,
+                    overrideTaxWithdrawOrder: sc.overrideTaxWithdrawOrder || '',
                     eventMode: sc.eventMode || 'merge',
                     events: (sc.events || []).map(cloneEventRecord)
                 }))
@@ -1324,6 +1350,7 @@
             overrideWithdrawRate: sc.overrideWithdrawRate === '' || sc.overrideWithdrawRate == null ? 4.0 : Math.max(0, Math.min(50, parseFloatOr(sc.overrideWithdrawRate, 4.0))),
             overrideWithdrawFloor: sc.overrideWithdrawFloor === '' || sc.overrideWithdrawFloor == null ? 10 : Math.max(0, parseFloatOr(sc.overrideWithdrawFloor, 10)),
             overrideWithdrawCap: sc.overrideWithdrawCap === '' || sc.overrideWithdrawCap == null ? 30 : Math.max(0, parseFloatOr(sc.overrideWithdrawCap, 30)),
+            overrideTaxWithdrawOrder: ['taxable_first', 'nisa_first'].includes(sc.overrideTaxWithdrawOrder) ? sc.overrideTaxWithdrawOrder : '',
             eventMode: sc.eventMode === 'only' ? 'only' : 'merge',
             events: (sc.events || []).map((ev, eIdx) => sanitizeEventRecord(ev, 2000 + idx * 100 + eIdx))
         }));
@@ -1362,7 +1389,9 @@
                 snap.common.withdrawFloor ?? 10,
                 snap.common.withdrawCap ?? 40,
                 snap.common.taxMode || 'none',
-                snap.common.nisaLimit ?? 1800
+                snap.common.nisaLimit ?? 1800,
+                snap.common.taxWithdrawOrder || 'taxable_first',
+                snap.common.nisaAnnualLimit ?? 360
             ],
             e: (snap.commonEvents || []).map(ev => ev.type === 'withdraw_hybrid'
                 ? [ev.age, 'h', ev.amount, ev.rate ?? 2]
@@ -1411,7 +1440,9 @@
                     snap.withdrawCompare.common.monthlyWithdraw,
                     snap.withdrawCompare.common.inflationRate ?? 0,
                     snap.withdrawCompare.common.taxMode || 'none',
-                    snap.withdrawCompare.common.nisaLimit ?? 1800
+                    snap.withdrawCompare.common.nisaLimit ?? 1800,
+                    snap.withdrawCompare.common.taxWithdrawOrder || 'taxable_first',
+                    snap.withdrawCompare.common.nisaAnnualLimit ?? 360
                 ] : null,
                 Array.isArray(snap.withdrawCompare.commonEvents) ? snap.withdrawCompare.commonEvents.map(ev => ev.type === 'withdraw_hybrid'
                     ? [ev.age, 'h', ev.amount, ev.rate ?? 2]
@@ -1457,7 +1488,9 @@
                     withdrawFloor: Array.isArray(data.o) && data.o[3] != null ? Number(data.o[3]) : 10,
                     withdrawCap: Array.isArray(data.o) && data.o[4] != null ? Number(data.o[4]) : 40,
                     taxMode: Array.isArray(data.o) && data.o[5] ? String(data.o[5]) : 'none',
-                    nisaLimit: Array.isArray(data.o) && data.o[6] != null ? Number(data.o[6]) : 1800
+                    nisaLimit: Array.isArray(data.o) && data.o[6] != null ? Number(data.o[6]) : 1800,
+                    nisaAnnualLimit: Array.isArray(data.o) && data.o[8] != null ? Number(data.o[8]) : 360,
+                    taxWithdrawOrder: Array.isArray(data.o) && data.o[7] === 'nisa_first' ? 'nisa_first' : 'taxable_first'
                 },
                 commonEvents: (data.e || []).map((ev, i) => {
                     const t = typeMap[ev[1]] || 'lump';
@@ -1500,7 +1533,9 @@
                         withdrawFloor: 10,
                         withdrawCap: 40,
                         taxMode: data.wd[3][7] ? String(data.wd[3][7]) : 'none',
-                        nisaLimit: data.wd[3][8] != null ? Number(data.wd[3][8]) : 1800
+                        nisaLimit: data.wd[3][8] != null ? Number(data.wd[3][8]) : 1800,
+                        nisaAnnualLimit: data.wd[3][10] != null ? Number(data.wd[3][10]) : 360,
+                        taxWithdrawOrder: data.wd[3][9] === 'nisa_first' ? 'nisa_first' : 'taxable_first'
                     } : null,
                     commonEvents: Array.isArray(data.wd[4]) ? data.wd[4].map((ev, i) => {
                         const t = typeMap[ev[1]] || 'lump';
@@ -1805,7 +1840,9 @@
             withdrawFloor: Math.max(0, parseFloatOr(document.getElementById('input-withdraw-floor')?.value, 10)),
             withdrawCap: Math.max(0, parseFloatOr(document.getElementById('input-withdraw-cap')?.value, 40)),
             taxMode,
-            nisaLimit: Math.max(0, parseFloatOr(document.getElementById('input-nisa-limit')?.value, 1800))
+            nisaLimit: Math.max(0, parseFloatOr(document.getElementById('input-nisa-limit')?.value, 1800)),
+            nisaAnnualLimit: Math.max(0, parseFloatOr(document.getElementById('input-nisa-annual-limit')?.value, 360)),
+            taxWithdrawOrder: document.getElementById('input-tax-withdraw-order')?.value === 'nisa_first' ? 'nisa_first' : 'taxable_first'
         };
     }
 
@@ -1852,7 +1889,9 @@
             withdrawFloor: raw.withdrawFloor,
             withdrawCap: Math.max(raw.withdrawFloor, raw.withdrawCap),
             taxMode: raw.taxMode,
-            nisaLimit: raw.nisaLimit
+            nisaLimit: raw.nisaLimit,
+            nisaAnnualLimit: raw.nisaAnnualLimit != null ? raw.nisaAnnualLimit : 360,
+            taxWithdrawOrder: raw.taxWithdrawOrder || 'taxable_first'
         };
     }
 
@@ -1878,7 +1917,10 @@
         else if (wMode === 'rate_capped') parts.push(`定率${parseFloatOr(document.getElementById('input-withdraw-rate')?.value, 4)}%+枠`);
         else if (wMode === 'hybrid') parts.push(`定額+定率${parseFloatOr(document.getElementById('input-withdraw-rate')?.value, 4)}%`);
         if (inf > 0) parts.push(`インフレ${inf}%`);
-        if (tMode === 'taxed') parts.push('課税考慮');
+        if (tMode === 'taxed') {
+            const ord = document.getElementById('input-tax-withdraw-order')?.value === 'nisa_first' ? 'NISA優先' : '特定優先';
+            parts.push(`課税(${ord})`);
+        }
         const sumEl = document.getElementById('basic-adv-summary');
         if (sumEl) {
             sumEl.textContent = parts.length ? `詳細設定（${parts.join('・')}）` : '詳細設定（インフレ・定率取崩・税金）';
@@ -2290,6 +2332,8 @@
             sc.overrideWithdrawRate = Math.max(0, Math.min(50, parseFloatOr(val, 4.0)));
         } else if (field === 'overrideWithdrawFloor' || field === 'overrideWithdrawCap') {
             sc[field] = Math.max(0, parseFloatOr(val, 0));
+        } else if (field === 'overrideTaxWithdrawOrder') {
+            sc.overrideTaxWithdrawOrder = ['taxable_first', 'nisa_first'].includes(val) ? val : '';
         } else if (field === 'eventMode') {
             sc.eventMode = val === 'only' ? 'only' : 'merge';
         }
@@ -2372,7 +2416,7 @@
 
         container.innerHTML = list.map(sc => {
             const hasCustom = isWd
-                ? (sc.overrideInitial !== '' || sc.overrideContrib !== '' || (sc.events && sc.events.length > 0) || sc.eventMode === 'only')
+                ? (sc.overrideInitial !== '' || sc.overrideContrib !== '' || !!sc.overrideTaxWithdrawOrder || (sc.events && sc.events.length > 0) || sc.eventMode === 'only')
                 : (sc.overrideInitial !== '' || sc.overrideContrib !== '' || sc.overrideWithdraw !== '' || (sc.events && sc.events.length > 0) || sc.eventMode === 'only');
             const wMode = sc.overrideWithdrawMode || 'fixed';
             const frontControlsHtml = isWd ? `
@@ -2471,6 +2515,16 @@
                                 </div>
                                 `}
                             </div>
+                            ${isWd ? `
+                            <div>
+                                <label class="block text-[10px] text-slate-500 mb-0.5">取崩口座順序（課税考慮時のみ有効）</label>
+                                <select onchange="updateScenarioField(${sc.id}, 'overrideTaxWithdrawOrder', this.value)" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold">
+                                    <option value="" ${!sc.overrideTaxWithdrawOrder ? 'selected' : ''}>共通設定に従う</option>
+                                    <option value="taxable_first" ${sc.overrideTaxWithdrawOrder === 'taxable_first' ? 'selected' : ''}>特定口座から優先</option>
+                                    <option value="nisa_first" ${sc.overrideTaxWithdrawOrder === 'nisa_first' ? 'selected' : ''}>NISAから優先</option>
+                                </select>
+                            </div>
+                            ` : ''}
                             <div class="flex items-center justify-between gap-1.5">
                                 <select onchange="updateScenarioField(${sc.id}, 'eventMode', this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold">
                                     <option value="merge" ${sc.eventMode === 'merge' ? 'selected' : ''}>共通＋個別イベントを適用</option>
@@ -2664,23 +2718,81 @@
         return target;
     }
 
-    function applyTaxedWithdrawal(bal, costBasis, targetNet, taxEnabled, nisaLimit) {
-        if (targetNet <= 0 || bal <= 0) return { bal, costBasis, netW: 0 };
+    function initTaxAccounts(initAmt, nisaLimit, taxEnabled) {
         if (!taxEnabled) {
-            const actual = bal >= targetNet ? targetNet : bal;
-            const remain = bal - actual;
-            const nextBasis = bal > 0 ? costBasis * (remain / bal) : 0;
-            return { bal: remain, costBasis: nextBasis, netW: actual };
+            return { nisaBal: initAmt, nisaBasis: initAmt, taxBal: 0, taxBasis: 0, nisaUsed: 0, nisaYearUsed: 0 };
         }
-        const gainRatio = bal > costBasis ? (bal - costBasis) / bal : 0;
-        const taxableRatio = costBasis > nisaLimit ? (costBasis - nisaLimit) / Math.max(costBasis, 1) : 0;
-        const effTaxRate = 0.20315 * gainRatio * taxableRatio;
-        const grossNeeded = effTaxRate < 0.99 ? targetNet / (1 - effTaxRate) : bal;
-        const grossSell = bal >= grossNeeded ? grossNeeded : bal;
-        const netW = grossSell * (1 - effTaxRate);
-        const remain = bal - grossSell;
-        const nextBasis = bal > 0 ? costBasis * (remain / bal) : 0;
-        return { bal: remain, costBasis: nextBasis, netW };
+        const toNisa = Math.min(Math.max(0, initAmt), Math.max(0, nisaLimit));
+        const toTax = Math.max(0, initAmt - toNisa);
+        return { nisaBal: toNisa, nisaBasis: toNisa, taxBal: toTax, taxBasis: toTax, nisaUsed: toNisa, nisaYearUsed: 0 };
+    }
+
+    function depositToAccounts(acc, amount, nisaLimit, taxEnabled, nisaAnnualLimit = 360) {
+        if (amount <= 0) return;
+        if (!taxEnabled) {
+            acc.nisaBal += amount;
+            acc.nisaBasis += amount;
+            return;
+        }
+        const remLife = Math.max(0, nisaLimit - acc.nisaUsed);
+        const remYear = nisaAnnualLimit > 0 ? Math.max(0, nisaAnnualLimit - acc.nisaYearUsed) : remLife;
+        const rem = remLife < remYear ? remLife : remYear;
+        const toNisa = amount <= rem ? amount : rem;
+        const toTax = amount - toNisa;
+        if (toNisa > 0) {
+            acc.nisaBal += toNisa;
+            acc.nisaBasis += toNisa;
+            acc.nisaUsed += toNisa;
+            acc.nisaYearUsed += toNisa;
+        }
+        if (toTax > 0) {
+            acc.taxBal += toTax;
+            acc.taxBasis += toTax;
+        }
+    }
+
+    function withdrawFromAccounts(acc, targetNet, taxEnabled, withdrawOrder) {
+        if (targetNet <= 0) return 0;
+        const takeNisa = (need) => {
+            if (need <= 0 || acc.nisaBal <= 0) return 0;
+            const sell = acc.nisaBal >= need ? need : acc.nisaBal;
+            const remain = acc.nisaBal - sell;
+            acc.nisaBasis = acc.nisaBal > 0 ? acc.nisaBasis * (remain / acc.nisaBal) : 0;
+            acc.nisaBal = remain;
+            return sell;
+        };
+        const takeTax = (need) => {
+            if (need <= 0 || acc.taxBal <= 0) return 0;
+            const gainRatio = acc.taxBal > acc.taxBasis ? (acc.taxBal - acc.taxBasis) / acc.taxBal : 0;
+            const effTaxRate = 0.20315 * gainRatio;
+            const grossNeeded = effTaxRate < 0.99 ? need / (1 - effTaxRate) : acc.taxBal;
+            const grossSell = acc.taxBal >= grossNeeded ? grossNeeded : acc.taxBal;
+            const netOut = grossSell * (1 - effTaxRate);
+            const remain = acc.taxBal - grossSell;
+            acc.taxBasis = acc.taxBal > 0 ? acc.taxBasis * (remain / acc.taxBal) : 0;
+            acc.taxBal = remain;
+            return netOut;
+        };
+        if (!taxEnabled) {
+            return takeNisa(targetNet);
+        }
+        if (withdrawOrder === 'nisa_first') {
+            const n1 = takeNisa(targetNet);
+            const remNeed = targetNet - n1;
+            const n2 = remNeed > 1e-9 ? takeTax(remNeed) : 0;
+            return n1 + n2;
+        }
+        const n1 = takeTax(targetNet);
+        const remNeed = targetNet - n1;
+        const n2 = remNeed > 1e-9 ? takeNisa(remNeed) : 0;
+        return n1 + n2;
+    }
+
+    function resolveTaxWithdrawOrder(commonCfg, sc) {
+        if (sc && (sc.overrideTaxWithdrawOrder === 'nisa_first' || sc.overrideTaxWithdrawOrder === 'taxable_first')) {
+            return sc.overrideTaxWithdrawOrder;
+        }
+        return (commonCfg && commonCfg.taxWithdrawOrder === 'nisa_first') ? 'nisa_first' : 'taxable_first';
     }
 
     function computeMilestoneSurvivals(ages, survival, withdrawAge, endAge) {
@@ -2701,42 +2813,44 @@
         const dt = 1 / 12;
         const taxEnabled = commonCfg.taxMode === 'taxed';
         const nisaLimit = commonCfg.nisaLimit || 0;
+        const nisaAnnualLimit = commonCfg.nisaAnnualLimit != null ? commonCfg.nisaAnnualLimit : 360;
+        const taxWithdrawOrder = resolveTaxWithdrawOrder(commonCfg, sc);
 
         // 決定論的ケース (リスク0%)
         if (sigma <= 0) {
             const monthlyFactor = Math.pow(1 + mu, dt);
             const balArr = new Float32Array(numPoints);
             const wArr = new Float32Array(numPoints);
-            let bal = sched.initAmt;
-            let costBasis = sched.initAmt;
+            const acc = initTaxAccounts(sched.initAmt, nisaLimit, taxEnabled);
             let cumW = 0;
             let depletedAge = null;
-            balArr[0] = bal;
+            balArr[0] = acc.nisaBal + acc.taxBal;
             wArr[0] = 0;
 
             for (let y = 0; y < sched.yearsCount; y++) {
+                acc.nisaYearUsed = 0;
                 const yp = sched.yearPlan[y];
-                bal += yp.lump;
-                costBasis += yp.lump;
+                if (yp.lump > 0) depositToAccounts(acc, yp.lump, nisaLimit, taxEnabled, nisaAnnualLimit);
+                else if (yp.lump < 0) withdrawFromAccounts(acc, -yp.lump, taxEnabled, taxWithdrawOrder);
                 for (let m = 0; m < 12; m++) {
-                    bal = bal * monthlyFactor;
+                    acc.nisaBal *= monthlyFactor;
+                    acc.taxBal *= monthlyFactor;
                     if (yp.mContrib > 0) {
-                        bal += yp.mContrib;
-                        costBasis += yp.mContrib;
+                        depositToAccounts(acc, yp.mContrib, nisaLimit, taxEnabled, nisaAnnualLimit);
                     }
-                    const targetW = computeMonthlyWithdrawTarget(bal, yp, commonCfg);
-                    if (targetW > 0 && bal > 0) {
-                        const r = applyTaxedWithdrawal(bal, costBasis, targetW, taxEnabled, nisaLimit);
-                        bal = r.bal;
-                        costBasis = r.costBasis;
-                        cumW += r.netW;
+                    const totalBal = acc.nisaBal + acc.taxBal;
+                    const targetW = computeMonthlyWithdrawTarget(totalBal, yp, commonCfg);
+                    if (targetW > 0 && totalBal > 0) {
+                        cumW += withdrawFromAccounts(acc, targetW, taxEnabled, taxWithdrawOrder);
                     }
-                    if (bal < 0) bal = 0;
+                    if (acc.nisaBal < 0) acc.nisaBal = 0;
+                    if (acc.taxBal < 0) acc.taxBal = 0;
                 }
-                if (yp.isWithdrawing && depletedAge === null && bal <= 0.001 && ((yp.wMode || commonCfg.withdrawMode) !== 'fixed' || yp.mWithdraw > 0)) {
+                const endBal = acc.nisaBal + acc.taxBal;
+                if (yp.isWithdrawing && depletedAge === null && endBal <= 0.001 && ((yp.wMode || commonCfg.withdrawMode) !== 'fixed' || yp.mWithdraw > 0)) {
                     depletedAge = yp.age + 1;
                 }
-                balArr[y + 1] = bal;
+                balArr[y + 1] = endBal;
                 wArr[y + 1] = cumW;
             }
 
@@ -2807,39 +2921,40 @@
 
             for (let t = start; t < end; t++) {
                 const baseIdx = t * numPoints;
-                let bal = sched.initAmt;
-                let costBasis = sched.initAmt;
+                const acc = initTaxAccounts(sched.initAmt, nisaLimit, taxEnabled);
                 let cumW = 0;
                 let depAge = null;
-                balancePaths[baseIdx] = bal;
+                balancePaths[baseIdx] = acc.nisaBal + acc.taxBal;
                 withdrawPaths[baseIdx] = 0;
 
                 for (let y = 0; y < sched.yearsCount; y++) {
+                    acc.nisaYearUsed = 0;
                     const yp = sched.yearPlan[y];
-                    bal += yp.lump;
-                    costBasis += yp.lump;
+                    if (yp.lump > 0) depositToAccounts(acc, yp.lump, nisaLimit, taxEnabled, nisaAnnualLimit);
+                    else if (yp.lump < 0) withdrawFromAccounts(acc, -yp.lump, taxEnabled, taxWithdrawOrder);
                     for (let m = 0; m < 12; m++) {
                         const z = nextNormal();
-                        if (bal > 0) {
-                            bal *= Math.exp(driftMonth + volMonth * z);
+                        if (acc.nisaBal > 0 || acc.taxBal > 0) {
+                            const mult = Math.exp(driftMonth + volMonth * z);
+                            acc.nisaBal *= mult;
+                            acc.taxBal *= mult;
                         }
                         if (yp.mContrib > 0) {
-                            bal += yp.mContrib;
-                            costBasis += yp.mContrib;
+                            depositToAccounts(acc, yp.mContrib, nisaLimit, taxEnabled, nisaAnnualLimit);
                         }
-                        const targetW = computeMonthlyWithdrawTarget(bal, yp, commonCfg);
-                        if (targetW > 0 && bal > 0) {
-                            const r = applyTaxedWithdrawal(bal, costBasis, targetW, taxEnabled, nisaLimit);
-                            bal = r.bal;
-                            costBasis = r.costBasis;
-                            cumW += r.netW;
+                        const totalBal = acc.nisaBal + acc.taxBal;
+                        const targetW = computeMonthlyWithdrawTarget(totalBal, yp, commonCfg);
+                        if (targetW > 0 && totalBal > 0) {
+                            cumW += withdrawFromAccounts(acc, targetW, taxEnabled, taxWithdrawOrder);
                         }
-                        if (bal < 0) bal = 0;
+                        if (acc.nisaBal < 0) acc.nisaBal = 0;
+                        if (acc.taxBal < 0) acc.taxBal = 0;
                     }
-                    if (yp.isWithdrawing && depAge === null && bal <= 0.001 && ((yp.wMode || commonCfg.withdrawMode) !== 'fixed' || yp.mWithdraw > 0)) {
+                    const endBal = acc.nisaBal + acc.taxBal;
+                    if (yp.isWithdrawing && depAge === null && endBal <= 0.001 && ((yp.wMode || commonCfg.withdrawMode) !== 'fixed' || yp.mWithdraw > 0)) {
                         depAge = yp.age + 1;
                     }
-                    balancePaths[baseIdx + y + 1] = bal;
+                    balancePaths[baseIdx + y + 1] = endBal;
                     withdrawPaths[baseIdx + y + 1] = cumW;
                 }
                 if (depAge !== null) depletedAges.push(depAge);
@@ -2974,30 +3089,36 @@
         const dt = 1 / 12;
         const taxEnabled = commonCfg.taxMode === 'taxed';
         const nisaLimit = commonCfg.nisaLimit || 0;
+        const nisaAnnualLimit = commonCfg.nisaAnnualLimit != null ? commonCfg.nisaAnnualLimit : 360;
+        const taxWithdrawOrder = resolveTaxWithdrawOrder(commonCfg, sc);
         const wYearIdx = Math.max(0, commonCfg.withdrawalAge - commonCfg.currentAge);
 
         if (sigma <= 0) {
             const monthlyFactor = Math.pow(1 + mu, dt);
-            let bal = sched.initAmt, costBasis = sched.initAmt;
-            let wStartBal = bal;
+            const acc = initTaxAccounts(sched.initAmt, nisaLimit, taxEnabled);
+            let wStartBal = acc.nisaBal + acc.taxBal;
             for (let y = 0; y < sched.yearsCount; y++) {
-                if (y === wYearIdx) wStartBal = bal;
+                acc.nisaYearUsed = 0;
+                if (y === wYearIdx) wStartBal = acc.nisaBal + acc.taxBal;
                 const yp = sched.yearPlan[y];
-                bal = Math.max(0, bal + yp.lump);
-                costBasis = Math.max(0, costBasis + yp.lump);
+                if (yp.lump > 0) depositToAccounts(acc, yp.lump, nisaLimit, taxEnabled, nisaAnnualLimit);
+                else if (yp.lump < 0) withdrawFromAccounts(acc, -yp.lump, taxEnabled, taxWithdrawOrder);
                 for (let m = 0; m < 12; m++) {
-                    bal *= monthlyFactor;
-                    if (yp.mContrib > 0) { bal += yp.mContrib; costBasis += yp.mContrib; }
-                    const tw = computeMonthlyWithdrawTarget(bal, yp, commonCfg);
-                    if (tw > 0 && bal > 0) {
-                        const r = applyTaxedWithdrawal(bal, costBasis, tw, taxEnabled, nisaLimit);
-                        bal = r.bal; costBasis = r.costBasis;
+                    acc.nisaBal *= monthlyFactor;
+                    acc.taxBal *= monthlyFactor;
+                    if (yp.mContrib > 0) depositToAccounts(acc, yp.mContrib, nisaLimit, taxEnabled, nisaAnnualLimit);
+                    const totalBal = acc.nisaBal + acc.taxBal;
+                    const tw = computeMonthlyWithdrawTarget(totalBal, yp, commonCfg);
+                    if (tw > 0 && totalBal > 0) {
+                        withdrawFromAccounts(acc, tw, taxEnabled, taxWithdrawOrder);
                     }
-                    if (bal < 0) bal = 0;
+                    if (acc.nisaBal < 0) acc.nisaBal = 0;
+                    if (acc.taxBal < 0) acc.taxBal = 0;
                 }
             }
-            if (wYearIdx >= sched.yearsCount) wStartBal = bal;
-            return { survivalPct: bal > 0.001 ? 100 : 0, wStartMedian: wStartBal };
+            const finalBal = acc.nisaBal + acc.taxBal;
+            if (wYearIdx >= sched.yearsCount) wStartBal = finalBal;
+            return { survivalPct: finalBal > 0.001 ? 100 : 0, wStartMedian: wStartBal };
         }
 
         const driftMonth = (Math.log(1 + mu) - 0.5 * sigma * sigma) * dt;
@@ -3013,25 +3134,33 @@
         let alive = 0;
         const wStartBals = new Float32Array(trialsCount);
         for (let t = 0; t < trialsCount; t++) {
-            let bal = sched.initAmt, costBasis = sched.initAmt;
+            const acc = initTaxAccounts(sched.initAmt, nisaLimit, taxEnabled);
             for (let y = 0; y < sched.yearsCount; y++) {
-                if (y === wYearIdx) wStartBals[t] = bal;
+                acc.nisaYearUsed = 0;
+                if (y === wYearIdx) wStartBals[t] = acc.nisaBal + acc.taxBal;
                 const yp = sched.yearPlan[y];
-                bal = Math.max(0, bal + yp.lump);
-                costBasis = Math.max(0, costBasis + yp.lump);
+                if (yp.lump > 0) depositToAccounts(acc, yp.lump, nisaLimit, taxEnabled, nisaAnnualLimit);
+                else if (yp.lump < 0) withdrawFromAccounts(acc, -yp.lump, taxEnabled, taxWithdrawOrder);
                 for (let m = 0; m < 12; m++) {
-                    if (bal > 0) bal *= Math.exp(driftMonth + volMonth * randN());
-                    if (yp.mContrib > 0) { bal += yp.mContrib; costBasis += yp.mContrib; }
-                    const tw = computeMonthlyWithdrawTarget(bal, yp, commonCfg);
-                    if (tw > 0 && bal > 0) {
-                        const r = applyTaxedWithdrawal(bal, costBasis, tw, taxEnabled, nisaLimit);
-                        bal = r.bal; costBasis = r.costBasis;
+                    const z = randN();
+                    if (acc.nisaBal > 0 || acc.taxBal > 0) {
+                        const mult = Math.exp(driftMonth + volMonth * z);
+                        acc.nisaBal *= mult;
+                        acc.taxBal *= mult;
                     }
-                    if (bal < 0) bal = 0;
+                    if (yp.mContrib > 0) depositToAccounts(acc, yp.mContrib, nisaLimit, taxEnabled, nisaAnnualLimit);
+                    const totalBal = acc.nisaBal + acc.taxBal;
+                    const tw = computeMonthlyWithdrawTarget(totalBal, yp, commonCfg);
+                    if (tw > 0 && totalBal > 0) {
+                        withdrawFromAccounts(acc, tw, taxEnabled, taxWithdrawOrder);
+                    }
+                    if (acc.nisaBal < 0) acc.nisaBal = 0;
+                    if (acc.taxBal < 0) acc.taxBal = 0;
                 }
             }
-            if (wYearIdx >= sched.yearsCount) wStartBals[t] = bal;
-            if (bal > 0.001) alive++;
+            const finalBal = acc.nisaBal + acc.taxBal;
+            if (wYearIdx >= sched.yearsCount) wStartBals[t] = finalBal;
+            if (finalBal > 0.001) alive++;
         }
         wStartBals.sort();
         return {
@@ -4646,13 +4775,14 @@
 
         for (let sIdx = 0; sIdx < dataLen; sIdx++) {
             const startYear = ORUKAN_HIST_DATA[sIdx].y;
-            let bal = sched.initAmt;
-            let costBasis = sched.initAmt;
-            let cumW = 0;
-            let depletedAge = null;
             const taxEnabled = commonCfg.taxMode === 'taxed';
             const nisaLimit = commonCfg.nisaLimit || 0;
-            const balances = [bal];
+            const nisaAnnualLimit = commonCfg.nisaAnnualLimit != null ? commonCfg.nisaAnnualLimit : 360;
+            const taxWithdrawOrder = resolveTaxWithdrawOrder(commonCfg, null);
+            const acc = initTaxAccounts(sched.initAmt, nisaLimit, taxEnabled);
+            let cumW = 0;
+            let depletedAge = null;
+            const balances = [acc.nisaBal + acc.taxBal];
             const withdraws = [0];
             const annualWithdraws = [0];
             const yearlyRecords = [];
@@ -4667,26 +4797,28 @@
                 const netAnnualFactor = Math.max(0.05, (1 + annualPct / 100) * feeFactor);
                 const monthlyFactor = Math.pow(netAnnualFactor, 1 / 12);
 
+                acc.nisaYearUsed = 0;
                 const yp = sched.yearPlan[y];
-                bal += yp.lump;
-                costBasis += yp.lump;
+                if (yp.lump > 0) depositToAccounts(acc, yp.lump, nisaLimit, taxEnabled, nisaAnnualLimit);
+                else if (yp.lump < 0) withdrawFromAccounts(acc, -yp.lump, taxEnabled, taxWithdrawOrder);
                 let yearW = 0;
                 for (let m = 0; m < 12; m++) {
-                    bal *= monthlyFactor;
+                    acc.nisaBal *= monthlyFactor;
+                    acc.taxBal *= monthlyFactor;
                     if (yp.mContrib > 0) {
-                        bal += yp.mContrib;
-                        costBasis += yp.mContrib;
+                        depositToAccounts(acc, yp.mContrib, nisaLimit, taxEnabled, nisaAnnualLimit);
                     }
-                    const targetW = computeMonthlyWithdrawTarget(bal, yp, commonCfg);
-                    if (targetW > 0 && bal > 0) {
-                        const r = applyTaxedWithdrawal(bal, costBasis, targetW, taxEnabled, nisaLimit);
-                        bal = r.bal;
-                        costBasis = r.costBasis;
-                        cumW += r.netW;
-                        yearW += r.netW;
+                    const totalBal = acc.nisaBal + acc.taxBal;
+                    const targetW = computeMonthlyWithdrawTarget(totalBal, yp, commonCfg);
+                    if (targetW > 0 && totalBal > 0) {
+                        const netW = withdrawFromAccounts(acc, targetW, taxEnabled, taxWithdrawOrder);
+                        cumW += netW;
+                        yearW += netW;
                     }
-                    if (bal < 0) bal = 0;
+                    if (acc.nisaBal < 0) acc.nisaBal = 0;
+                    if (acc.taxBal < 0) acc.taxBal = 0;
                 }
+                const bal = acc.nisaBal + acc.taxBal;
                 if (yp.isWithdrawing && depletedAge === null && bal <= 0.001 && ((yp.wMode || commonCfg.withdrawMode) !== 'fixed' || yp.mWithdraw > 0)) {
                     depletedAge = yp.age + 1;
                 }
