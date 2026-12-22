@@ -3289,7 +3289,7 @@
             }
             survival[p] = (alive / NUM_TRIALS) * 100;
 
-            // 合計資産残高の中央値に該当する試行からNISA・特定口座の内訳を抽出し、NISA+特定=資産残高を常に厳密一致させる
+            // 合計資産残高の中央値付近（40%〜60%帯）の試行群からNISA比率の平均を算出し、ブレを抑えつつNISA+特定=資産残高を厳密一致させる
             trialOrder.sort((a, b) => colBal[a] - colBal[b]);
             const midPos = 0.50 * (NUM_TRIALS - 1);
             const midLo = Math.floor(midPos);
@@ -3298,7 +3298,16 @@
             const tLo = trialOrder[midLo];
             const tHi = trialOrder[midHi];
             const exactBalMed = colBal[tLo] + (colBal[tHi] - colBal[tLo]) * midFrac;
-            const alignedNisaMed = Math.max(0, Math.min(exactBalMed, colNisa[tLo] + (colNisa[tHi] - colNisa[tLo]) * midFrac));
+            const winStart = Math.max(0, Math.floor(0.40 * (NUM_TRIALS - 1)));
+            const winEnd = Math.min(NUM_TRIALS - 1, Math.ceil(0.60 * (NUM_TRIALS - 1)));
+            let winBalSum = 0, winNisaSum = 0;
+            for (let k = winStart; k <= winEnd; k++) {
+                const tk = trialOrder[k];
+                winBalSum += colBal[tk];
+                winNisaSum += colNisa[tk];
+            }
+            const nisaRatio = winBalSum > 0 ? Math.max(0, Math.min(1, winNisaSum / winBalSum)) : 0;
+            const alignedNisaMed = exactBalMed * nisaRatio;
             const alignedTaxMed = Math.max(0, exactBalMed - alignedNisaMed);
 
             colBal.sort();
