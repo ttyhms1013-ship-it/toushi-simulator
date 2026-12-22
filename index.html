@@ -4931,9 +4931,11 @@
             }
         };
         addCand(wAge, `開始(${wAge}歳)`);
+        addCand(65, '65歳');
         addCand(75, '75歳');
         addCand(85, '85歳');
         addCand(ages[ages.length - 1], `最終(${ages[ages.length - 1]}歳)`);
+        candidates.sort((a, b) => a.idx - b.idx);
         return `<div class="inline-flex flex-wrap items-center gap-1 ml-1">${candidates.map(c => {
             const active = c.idx === currentIdx;
             return `<button type="button" onclick="${fnName}(${c.idx})" class="px-1.5 py-0.5 rounded text-[10px] font-bold transition ${active ? 'bg-blue-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">${c.label}</button>`;
