@@ -664,13 +664,18 @@
                         <!-- 口座内訳モード用シナリオ切替バー -->
                         <div id="mc-accounts-scenario-bar" class="hidden flex flex-wrap items-center gap-1.5 bg-teal-50/70 border border-teal-200/80 rounded-xl px-2.5 py-2 text-xs"></div>
 
-                        <!-- Canvas領域 -->
-                        <div class="relative w-full h-[320px] sm:h-[420px] select-none" id="mc-chart-container">
-                            <canvas id="mc-chart-canvas" class="w-full h-full block cursor-crosshair"></canvas>
-                            <div id="mc-tooltip" class="hidden"></div>
+                        <!-- グラフ＋インスペクタ一体エリア（スマホ時はグラフ＋年齢バーを上部固定） -->
+                        <div class="space-y-2">
+                            <div id="mc-sticky-chart-wrap" class="sticky top-0 z-20 sm:static sm:z-auto bg-white pt-1 pb-1.5 -mx-1 px-1 rounded-t-xl sm:p-0 sm:m-0 sm:rounded-none shadow-[0_6px_14px_-10px_rgba(15,23,42,0.35)] sm:shadow-none">
+                                <div class="relative w-full h-[225px] sm:h-[420px] select-none" id="mc-chart-container">
+                                    <canvas id="mc-chart-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+                                    <div id="mc-tooltip" class="hidden"></div>
+                                </div>
+                                <div id="mc-inspector-sticky-bar" class="mt-1.5 rounded-xl bg-slate-900 text-white border border-slate-700/80 px-2.5 py-2 text-[11px] leading-snug"></div>
+                            </div>
+                            <!-- 選択年齢インスペクタ本体（スマホはコンパクト一覧＋タップ展開） -->
+                            <div id="mc-inspector" class="rounded-xl bg-slate-900 text-white border border-slate-700/80 p-2.5 sm:p-3 text-[11px] leading-snug"></div>
                         </div>
-                        <!-- 選択年齢インスペクタ（グラフ直下固定表示） -->
-                        <div id="mc-inspector" class="rounded-xl bg-slate-900 text-white border border-slate-700/80 p-3 text-[11px] leading-snug"></div>
                         <p class="text-[11px] text-slate-400">
                             ※グラフをホバー（スマホはタップ・左右ドラッグ）または下の「◀ / ▶」ボタンで任意の年齢の詳細を確認できます。<strong>2本指ピンチ（PCはCtrl+ホイール）</strong>でY軸を拡大・縮小できます。
                         </p>
@@ -795,13 +800,18 @@
                             </div>
                         </div>
 
-                        <!-- 過去実績スパゲッティ推移Canvas -->
-                        <div class="relative w-full h-[300px] sm:h-[380px] select-none" id="hist-line-container">
-                            <canvas id="hist-line-canvas" class="w-full h-full block cursor-crosshair"></canvas>
-                            <div id="hist-tooltip" class="hidden"></div>
+                        <!-- 過去実績 グラフ＋インスペクタ一体エリア（スマホ時はグラフ＋年齢バーを上部固定） -->
+                        <div class="space-y-2">
+                            <div id="hist-sticky-chart-wrap" class="sticky top-0 z-20 sm:static sm:z-auto bg-white pt-1 pb-1.5 -mx-1 px-1 rounded-t-xl sm:p-0 sm:m-0 sm:rounded-none shadow-[0_6px_14px_-10px_rgba(15,23,42,0.35)] sm:shadow-none">
+                                <div class="relative w-full h-[220px] sm:h-[380px] select-none" id="hist-line-container">
+                                    <canvas id="hist-line-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+                                    <div id="hist-tooltip" class="hidden"></div>
+                                </div>
+                                <div id="hist-inspector-sticky-bar" class="mt-1.5 rounded-xl bg-slate-900 text-white border border-slate-700/80 px-2.5 py-2 text-[11px] leading-snug"></div>
+                            </div>
+                            <!-- 過去実績 選択年齢インスペクタ本体 -->
+                            <div id="hist-inspector" class="rounded-xl bg-slate-900 text-white border border-slate-700/80 p-2.5 sm:p-3 text-[11px] leading-snug"></div>
                         </div>
-                        <!-- 過去実績 選択年齢インスペクタ（グラフ直下固定表示） -->
-                        <div id="hist-inspector" class="rounded-xl bg-slate-900 text-white border border-slate-700/80 p-3 text-[11px] leading-snug"></div>
 
                         <!-- 過去実績サマリーKPI -->
                         <div id="hist-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
@@ -932,6 +942,8 @@
     let mcAccountsScenarioId = null;
     let quickTweakTimer = null;
     let pinnedSnapshotA = null;
+    let mcInspectorExpandedIds = new Set();
+    let histInspectorExpanded = false;
     let mcChartLayout = null;
     let mcOffscreenCanvas = null;
     let simRunToken = 0;
@@ -4928,13 +4940,35 @@
         }).join('')}</div>`;
     }
 
+    function toggleMcInspectorCard(scId) {
+        if (mcInspectorExpandedIds.has(scId)) mcInspectorExpandedIds.delete(scId);
+        else mcInspectorExpandedIds.add(scId);
+        renderMcInspector();
+    }
+
+    function toggleAllMcInspectorCards() {
+        const visibleIds = computedResults.filter(r => r.scenario.visible).map(r => r.scenario.id);
+        const allOpen = visibleIds.length > 0 && visibleIds.every(id => mcInspectorExpandedIds.has(id));
+        if (allOpen) mcInspectorExpandedIds.clear();
+        else visibleIds.forEach(id => mcInspectorExpandedIds.add(id));
+        renderMcInspector();
+    }
+
+    function toggleHistInspectorDetail() {
+        histInspectorExpanded = !histInspectorExpanded;
+        renderHistInspector();
+    }
+
     function renderMcInspector() {
+        const stickyBar = document.getElementById('mc-inspector-sticky-bar');
         const panel = document.getElementById('mc-inspector');
         if (!panel) return;
         if (!computedResults.length) {
+            if (stickyBar) stickyBar.classList.add('hidden');
             panel.innerHTML = '<div class="text-center text-slate-400 py-1">シミュレーションを実行すると、ここに選択年齢の詳細が表示されます</div>';
             return;
         }
+        if (stickyBar) stickyBar.classList.remove('hidden');
         const maxIdx = computedResults[0].numPoints - 1;
         const idx = (mcHoverIndex >= 0 && mcHoverIndex <= maxIdx) ? mcHoverIndex : getDefaultMcInspectIndex();
         if (idx < 0) return;
@@ -4954,18 +4988,22 @@
             const prinVal = displayVal(target.principal[idx], idx);
             const annTaxVal = target.stats.annualTax ? displayVal(target.stats.annualTax.median[idx], idx) : 0;
             const cumTaxVal = target.stats.cumTax ? displayVal(target.stats.cumTax.median[idx], idx) : 0;
-            panel.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="stepMcInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
-                        <span class="font-extrabold text-xs sm:text-sm tabular-nums px-1">${age}歳時点</span>
-                        <button type="button" onclick="stepMcInspectAge(1)" ${idx >= maxIdx ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-900/80 text-teal-200">口座内訳・${escapeHtml(target.scenario.name)}</span>
-                        ${buildAgeJumpChipsHtml(computedResults[0].ages, idx, 'jumpMcInspectAge')}
+            if (stickyBar) {
+                stickyBar.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="stepMcInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
+                            <span class="font-extrabold text-xs sm:text-sm tabular-nums px-0.5">${age}歳時点</span>
+                            <button type="button" onclick="stepMcInspectAge(1)" ${idx >= maxIdx ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-900/80 text-teal-200">口座内訳・${escapeHtml(target.scenario.name)}</span>
+                            ${buildAgeJumpChipsHtml(computedResults[0].ages, idx, 'jumpMcInspectAge')}
+                        </div>
+                        <div class="text-[10px] text-slate-300 tabular-nums">純累積元本 <strong class="text-white">${formatMan(prinVal, true)}</strong></div>
                     </div>
-                    <div class="text-[10px] text-slate-300 tabular-nums">純累積元本 <strong class="text-white">${formatMan(prinVal, true)}</strong></div>
-                </div>
-                <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
+                `;
+            }
+            panel.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
                     <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2">
                         <div class="text-[10px] text-slate-400">合計残高 (中央値)</div>
                         <div class="text-sm font-extrabold text-white">${formatMan(totVal, true)}</div>
@@ -4994,7 +5032,8 @@
                 : (mcMetricMode === 'withdraw' ? '累計取崩額' : '総価値'));
 
         if (visibleResults.length === 0) {
-            panel.innerHTML = `<div class="font-bold text-slate-300">${age}歳時点</div><div class="text-slate-400 mt-1">表示中のシナリオがありません</div>`;
+            if (stickyBar) stickyBar.innerHTML = `<div class="font-bold text-slate-300">${age}歳時点</div>`;
+            panel.innerHTML = `<div class="text-slate-400">表示中のシナリオがありません</div>`;
             return;
         }
 
@@ -5049,22 +5088,27 @@
                 </div>`
                 : '';
 
+            const hasDetail = !!(acctRows || annualRows || cumRows);
+            const isOpen = mcInspectorExpandedIds.has(res.scenario.id);
             return `
-                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="inline-flex items-center gap-1.5 font-bold min-w-0">
-                            <span class="w-2 h-2 rounded-full shrink-0" style="background:${res.scenario.color};"></span>
-                            <span class="truncate">${escapeHtml(res.scenario.name)}</span>
-                        </span>
-                        <span class="font-extrabold tabular-nums shrink-0">${formatMan(med, true)}${annSub}</span>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-x-2 text-[10px] leading-tight text-slate-300 tabular-nums mt-0.5">
-                        <span>下位5% <strong class="${p05 <= 0.05 ? 'text-rose-300' : 'text-sky-300'}">${formatMan(p05, true)}</strong>・生 ${surv.toFixed(1)}%</span>
-                        <span>平 ${formatMan(mean, true)} (<span class="text-emerald-300">高${formatMan(mx, true)}</span>/<span class="text-rose-300">低${formatMan(mn, true)}</span>)</span>
-                    </div>
-                    ${acctRows}
-                    ${annualRows}
-                    ${cumRows}
+                <div class="rounded-lg bg-slate-800/80 border ${isOpen ? 'border-emerald-500/60 sm:border-slate-700/70' : 'border-slate-700/70'} p-2 transition">
+                    <button type="button" onclick="toggleMcInspectorCard(${res.scenario.id})" class="w-full text-left sm:cursor-default">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 font-bold min-w-0">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${res.scenario.color};"></span>
+                                <span class="truncate">${escapeHtml(res.scenario.name)}</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1 shrink-0">
+                                <span class="font-extrabold tabular-nums">${formatMan(med, true)}${annSub}</span>
+                                ${hasDetail ? `<span class="sm:hidden text-[10px] text-slate-400">${isOpen ? '▴' : '▾'}</span>` : ''}
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-x-2 text-[10px] leading-tight text-slate-300 tabular-nums mt-0.5">
+                            <span>下位5% <strong class="${p05 <= 0.05 ? 'text-rose-300' : 'text-sky-300'}">${formatMan(p05, true)}</strong>・生 ${surv.toFixed(1)}%</span>
+                            <span>平 ${formatMan(mean, true)} (<span class="text-emerald-300">高${formatMan(mx, true)}</span>/<span class="text-rose-300">低${formatMan(mn, true)}</span>)</span>
+                        </div>
+                    </button>
+                    ${hasDetail ? `<div class="${isOpen ? 'block' : 'hidden sm:block'}">${acctRows}${annualRows}${cumRows}</div>` : ''}
                 </div>
             `;
         }).join('');
@@ -5084,23 +5128,35 @@
 
         const gridCols = visibleResults.length === 1 ? 'grid-cols-1' : (visibleResults.length === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4');
 
+        const allOpen = visibleResults.length > 0 && visibleResults.every(r => mcInspectorExpandedIds.has(r.scenario.id));
+        if (stickyBar) {
+            stickyBar.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <button type="button" onclick="stepMcInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
+                        <span class="font-extrabold text-xs sm:text-sm tabular-nums px-0.5">${age}歳時点</span>
+                        <button type="button" onclick="stepMcInspectAge(1)" ${idx >= maxIdx ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${metricLabel}</span>
+                        ${buildAgeJumpChipsHtml(computedResults[0].ages, idx, 'jumpMcInspectAge')}
+                    </div>
+                    <button type="button" onclick="toggleAllMcInspectorCards()" class="sm:hidden px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300 transition shrink-0">${allOpen ? 'すべて閉じる ▴' : 'すべて展開 ▾'}</button>
+                    <div class="hidden sm:flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
+                        <span class="text-emerald-300 font-bold">▲最高 ${formatMan(maxVal, true)} <span class="font-normal text-slate-400">(${escapeHtml(maxSc)})</span></span>
+                        <span class="text-rose-300 font-bold">▼最低 ${formatMan(minVal, true)} <span class="font-normal text-slate-400">(${escapeHtml(minSc)})</span></span>
+                        <span class="text-slate-300">${refName} <strong class="text-white">${formatMan(refVal, true)}</strong></span>
+                        ${histOvHtml}
+                    </div>
+                </div>
+            `;
+        }
+
         panel.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="stepMcInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
-                    <span class="font-extrabold text-xs sm:text-sm tabular-nums px-1">${age}歳時点</span>
-                    <button type="button" onclick="stepMcInspectAge(1)" ${idx >= maxIdx ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${metricLabel}</span>
-                    ${buildAgeJumpChipsHtml(computedResults[0].ages, idx, 'jumpMcInspectAge')}
-                </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
-                    <span class="text-emerald-300 font-bold">▲最高 ${formatMan(maxVal, true)} <span class="font-normal text-slate-400">(${escapeHtml(maxSc)})</span></span>
-                    <span class="text-rose-300 font-bold">▼最低 ${formatMan(minVal, true)} <span class="font-normal text-slate-400">(${escapeHtml(minSc)})</span></span>
-                    <span class="text-slate-300">${refName} <strong class="text-white">${formatMan(refVal, true)}</strong></span>
-                    ${histOvHtml}
-                </div>
+            <div class="sm:hidden flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pb-2 mb-2 border-b border-slate-700/80 text-[10px] tabular-nums">
+                <span class="text-slate-300">${refName} <strong class="text-white">${formatMan(refVal, true)}</strong></span>
+                <span class="text-slate-400">各シナリオをタップで内訳表示</span>
+                ${histOvHtml ? `<div class="w-full mt-0.5">${histOvHtml}</div>` : ''}
             </div>
-            <div class="mt-2 grid ${gridCols} gap-2">
+            <div class="grid ${gridCols} gap-2">
                 ${cards}
             </div>
         `;
@@ -6084,12 +6140,15 @@
     }
 
     function renderHistInspector() {
+        const stickyBar = document.getElementById('hist-inspector-sticky-bar');
         const panel = document.getElementById('hist-inspector');
         if (!panel) return;
         if (!histLineLayout || !histResults.length) {
+            if (stickyBar) stickyBar.classList.add('hidden');
             panel.innerHTML = '<div class="text-center text-slate-400 py-1">条件を入力して実行すると、選択年齢の過去実績詳細が表示されます</div>';
             return;
         }
+        if (stickyBar) stickyBar.classList.remove('hidden');
         const { maxLen, baseAges } = histLineLayout;
         const idx = (histHoverIndex >= 0 && histHoverIndex < maxLen) ? histHoverIndex : getDefaultHistInspectIndex();
         if (idx < 0) return;
@@ -6114,40 +6173,54 @@
             ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">実質</span>'
             : '';
 
-        panel.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="stepHistInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
-                    <span class="font-extrabold text-xs sm:text-sm tabular-nums px-1">${age}歳時点（${idx}年経過）</span>
-                    <button type="button" onclick="stepHistInspectAge(1)" ${idx >= maxLen - 1 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
-                    ${histModeBadge}
-                    ${buildAgeJumpChipsHtml(baseAges, idx, 'jumpHistInspectAge')}
-                </div>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
-                    <span class="text-slate-300">全開始年 中央値 <strong class="text-white">${formatMan(medVal, true)}</strong></span>
-                    <span class="text-emerald-300 font-bold">▲最高(${maxObj.startYear}年) ${formatMan(displayVal(maxObj.balances[idx], idx), true)}</span>
-                    <span class="text-rose-300 font-bold">▼最低(${minObj.startYear}年) ${formatMan(displayVal(minObj.balances[idx], idx), true)}</span>
-                </div>
-            </div>
-            <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 tabular-nums">
-                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2 space-y-1">
-                    <div class="flex justify-between gap-2 text-blue-300 font-bold">
-                        <span>${histSelectedStartYear}年開始 残高</span>
-                        <span>${selBal != null ? formatMan(selBal, true) : '期間終了'}</span>
+        if (stickyBar) {
+            stickyBar.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1 flex-wrap">
+                        <button type="button" onclick="stepHistInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
+                        <span class="font-extrabold text-xs sm:text-sm tabular-nums px-0.5">${age}歳時点</span>
+                        <button type="button" onclick="stepHistInspectAge(1)" ${idx >= maxLen - 1 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
+                        ${histModeBadge}
+                        ${buildAgeJumpChipsHtml(baseAges, idx, 'jumpHistInspectAge')}
                     </div>
-                    ${(isTaxed && selNisa != null && selTax != null) ? `
-                        <div class="pt-1 border-t border-slate-700/70 space-y-0.5 text-[10px]">
-                            <div class="flex justify-between gap-2 text-teal-300"><span>NISA残高</span><span class="font-semibold">${formatMan(selNisa, true)}</span></div>
-                            <div class="flex justify-between gap-2 text-violet-300"><span>特定口座残高</span><span class="font-semibold">${formatMan(selTax, true)}</span></div>
-                        </div>
-                    ` : ''}
-                    ${selRec ? `
-                        <div class="text-[10px] text-slate-300 bg-slate-900/70 rounded-md px-2 py-1">
-                            適用年: ${selRec.calYear}年${selRec.isLooped ? '(循環)' : ''} ／ 年率 ${selRec.appliedRet >= 0 ? '+' : ''}${selRec.appliedRet.toFixed(1)}% ／ 為替 ${selRec.fx.toFixed(1)}円
-                        </div>
-                    ` : ''}
+                    <button type="button" onclick="toggleHistInspectorDetail()" class="sm:hidden px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-300 transition shrink-0">${histInspectorExpanded ? '内訳を閉じる ▴' : '内訳を展開 ▾'}</button>
+                    <div class="hidden sm:flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
+                        <span class="text-slate-300">全開始年 中央値 <strong class="text-white">${formatMan(medVal, true)}</strong></span>
+                        <span class="text-emerald-300 font-bold">▲最高(${maxObj.startYear}年) ${formatMan(displayVal(maxObj.balances[idx], idx), true)}</span>
+                        <span class="text-rose-300 font-bold">▼最低(${minObj.startYear}年) ${formatMan(displayVal(minObj.balances[idx], idx), true)}</span>
+                    </div>
                 </div>
-                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2 space-y-1 text-[10px]">
+            `;
+        }
+
+        panel.innerHTML = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 tabular-nums">
+                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2 space-y-1">
+                    <button type="button" onclick="toggleHistInspectorDetail()" class="w-full text-left sm:cursor-default">
+                        <div class="flex justify-between gap-2 text-blue-300 font-bold">
+                            <span>${histSelectedStartYear}年開始 残高（${idx}年経過）</span>
+                            <span>${selBal != null ? formatMan(selBal, true) : '期間終了'}</span>
+                        </div>
+                        <div class="sm:hidden flex flex-wrap items-center justify-between gap-x-2 text-[10px] text-slate-300 mt-0.5">
+                            <span>中央値 <strong class="text-white">${formatMan(medVal, true)}</strong></span>
+                            <span><span class="text-emerald-300">高 ${formatMan(displayVal(maxObj.balances[idx], idx), true)}</span> / <span class="text-rose-300">低 ${formatMan(displayVal(minObj.balances[idx], idx), true)}</span></span>
+                        </div>
+                    </button>
+                    <div class="${histInspectorExpanded ? 'block' : 'hidden sm:block'} space-y-1">
+                        ${(isTaxed && selNisa != null && selTax != null) ? `
+                            <div class="pt-1 border-t border-slate-700/70 space-y-0.5 text-[10px]">
+                                <div class="flex justify-between gap-2 text-teal-300"><span>NISA残高</span><span class="font-semibold">${formatMan(selNisa, true)}</span></div>
+                                <div class="flex justify-between gap-2 text-violet-300"><span>特定口座残高</span><span class="font-semibold">${formatMan(selTax, true)}</span></div>
+                            </div>
+                        ` : ''}
+                        ${selRec ? `
+                            <div class="text-[10px] text-slate-300 bg-slate-900/70 rounded-md px-2 py-1">
+                                適用年: ${selRec.calYear}年${selRec.isLooped ? '(循環)' : ''} ／ 年率 ${selRec.appliedRet >= 0 ? '+' : ''}${selRec.appliedRet.toFixed(1)}% ／ 為替 ${selRec.fx.toFixed(1)}円
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+                <div class="${histInspectorExpanded ? 'block' : 'hidden sm:block'} rounded-lg bg-slate-800/80 border border-slate-700/70 p-2 space-y-1 text-[10px]">
                     ${selRec && (selRec.yearWithdraw > 0.05 || (isTaxed && selRec.yearTax > 0.05)) ? `
                         <div class="space-y-0.5">
                             <div class="flex justify-between gap-2 text-amber-300 font-bold">
