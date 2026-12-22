@@ -534,19 +534,86 @@
 
                 <!-- ================= TAB 1 & 2: モンテカルロ比較 / 取崩方式比較 ================= -->
                 <div id="view-mc" class="space-y-4">
+                    <!-- 1行条件サマリーバー（PC・モバイル共通） -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-extrabold shrink-0">現在条件</span>
+                            <span id="mc-cond-summary-text" class="font-bold text-slate-700 truncate tabular-nums">基本パラメータを入力して実行してください</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button type="button" id="btn-pin-snapshot-a" onclick="pinCurrentSnapshotA()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-[11px] font-bold transition" title="現在の結果をA案として固定し、条件変更後のB案と差分比較します">
+                                <span>📌</span><span id="btn-pin-snapshot-a-label">A案として固定</span>
+                            </button>
+                            <button type="button" id="btn-toggle-quick-tweak" onclick="toggleQuickTweakPanel()" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold transition">
+                                <span>⚡</span><span>クイック微調整</span>
+                            </button>
+                            <button type="button" onclick="focusConditionSettings()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold transition">
+                                <span>条件設定へ</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- A案（固定）vs 現在案（B案）スナップショット比較バナー -->
+                    <div id="mc-pin-compare-banner" class="hidden bg-indigo-50/80 rounded-2xl border border-indigo-200 p-3 shadow-sm space-y-2 text-xs"></div>
+
+                    <!-- クイック微調整バー（折りたたみ式） -->
+                    <div id="mc-quick-tweak-panel" class="hidden bg-amber-50/70 rounded-2xl border border-amber-200/90 p-3 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div class="text-[11px] font-extrabold text-amber-900">⚡ グラフを見ながらクイック微調整（クリックで即再計算）</div>
+                            <button type="button" onclick="toggleQuickTweakPanel(false)" class="text-[11px] font-bold text-amber-700 hover:text-amber-900">閉じる ✕</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div class="bg-white rounded-xl border border-amber-200/80 px-2.5 py-2 flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">毎月積立</div>
+                                    <div id="qt-val-contrib" class="text-xs font-extrabold text-slate-900 tabular-nums">—</div>
+                                </div>
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" onclick="stepQuickTweak('contrib', -1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">−1万</button>
+                                    <button type="button" onclick="stepQuickTweak('contrib', 1)" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition">+1万</button>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-xl border border-amber-200/80 px-2.5 py-2 flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">取崩開始年齢</div>
+                                    <div id="qt-val-withdraw-age" class="text-xs font-extrabold text-slate-900 tabular-nums">—</div>
+                                </div>
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" onclick="stepQuickTweak('withdrawAge', -1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">−1歳</button>
+                                    <button type="button" onclick="stepQuickTweak('withdrawAge', 1)" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition">+1歳</button>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-xl border border-amber-200/80 px-2.5 py-2 flex items-center justify-between gap-2">
+                                <div>
+                                    <div id="qt-lbl-withdraw" class="text-[10px] font-bold text-slate-500">毎月取崩</div>
+                                    <div id="qt-val-withdraw" class="text-xs font-extrabold text-slate-900 tabular-nums">—</div>
+                                </div>
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" id="qt-btn-w-minus" onclick="stepQuickTweak('withdraw', -1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">−1万</button>
+                                    <button type="button" id="qt-btn-w-plus" onclick="stepQuickTweak('withdraw', 1)" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition">+1万</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div id="wdcmp-mode-banner" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/80 px-4 py-2.5 text-xs text-indigo-900"></div>
 
                     <!-- グラフカード（最上部） -->
                     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-3">
                         <!-- 上部コントロール行 -->
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <!-- 3指標切替 ＆ 名目/実質切替 -->
+                            <!-- 5指標切替 ＆ 年額/月額 ＆ 名目/実質切替 -->
                             <div class="flex flex-wrap items-center gap-1.5 max-w-full">
                                 <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-0.5 max-w-full overflow-x-auto">
                                     <button type="button" id="mc-metric-balance" onclick="setMcMetricMode('balance')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold transition whitespace-nowrap">資産残高</button>
                                     <button type="button" id="mc-metric-annualWithdraw" onclick="setMcMetricMode('annualWithdraw')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition whitespace-nowrap">単年取崩額</button>
                                     <button type="button" id="mc-metric-withdraw" onclick="setMcMetricMode('withdraw')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition whitespace-nowrap">累計取崩額</button>
                                     <button type="button" id="mc-metric-total" onclick="setMcMetricMode('total')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition whitespace-nowrap">総価値 (残高+取崩)</button>
+                                    <button type="button" id="mc-metric-accounts" onclick="setMcMetricMode('accounts')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition whitespace-nowrap">口座内訳</button>
+                                </div>
+                                <div id="mc-withdraw-unit-toggle" class="hidden inline-flex bg-amber-100/80 p-0.5 rounded-xl text-[11px] font-bold">
+                                    <button type="button" id="btn-wunit-annual" onclick="setMcWithdrawUnit('annual')" class="px-2 py-1 rounded-lg bg-amber-700 text-white transition whitespace-nowrap">年額</button>
+                                    <button type="button" id="btn-wunit-monthly" onclick="setMcWithdrawUnit('monthly')" class="px-2 py-1 rounded-lg text-amber-800 hover:text-amber-950 transition whitespace-nowrap">月額</button>
                                 </div>
                                 <div id="value-mode-toggle" class="inline-flex bg-slate-100 p-0.5 rounded-xl text-[11px] font-bold">
                                     <button type="button" id="btn-val-nominal" onclick="setValueDisplayMode('nominal')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white transition whitespace-nowrap">名目</button>
@@ -554,17 +621,8 @@
                                 </div>
                             </div>
 
-                            <!-- 試行パス描画セレクタ ＆ グラフ詳細設定 -->
+                            <!-- Y軸ズーム ＆ グラフ詳細設定 -->
                             <div class="flex flex-wrap items-center gap-2">
-                                <div class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
-                                    <span class="text-[11px] font-bold text-slate-500">試行パス</span>
-                                    <select id="select-path-mode" onchange="onPathModeChange()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
-                                        <option value="all" selected>全10,000回表示</option>
-                                        <option value="500">500回抽出</option>
-                                        <option value="100">100回抽出</option>
-                                        <option value="none">非表示</option>
-                                    </select>
-                                </div>
                                 <div class="inline-flex items-center bg-slate-50 border border-slate-200 rounded-xl p-0.5 text-[11px] font-bold text-slate-700">
                                     <span class="px-1.5 text-[10px] text-slate-500">Y軸</span>
                                     <button type="button" onclick="stepMcYZoom(1 / 1.35)" class="w-6 h-6 rounded-lg hover:bg-slate-200/80 flex items-center justify-center transition" title="Y軸を縮小">−</button>
@@ -596,36 +654,40 @@
                                 <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700"><input type="checkbox" id="layer-band" checked onchange="redrawMcChart(true)" class="rounded text-blue-600">信頼区間バンド</label>
                                 <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700"><input type="checkbox" id="layer-bounds" onchange="redrawMcChart(true)" class="rounded text-blue-600">上下限線</label>
                                 <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700"><input type="checkbox" id="layer-principal" checked onchange="syncReferenceLayerFromCheckbox()" class="rounded text-blue-600">参考線 (元本/計画取崩)</label>
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-teal-700"><input type="checkbox" id="layer-events" checked onchange="redrawMcChart(true)" class="rounded text-teal-600">イベント縦線</label>
                                 <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-violet-700"><input type="checkbox" id="layer-hist-overlay" onchange="syncHistOverlayFromCheckbox()" class="rounded text-violet-600">オルカン過去実績 (中央/最悪)</label>
                             </div>
                         </div>
 
                         <!-- 凡例ボタン（タップ・選択でON/OFF連動） -->
                         <div id="mc-legend-bar" class="flex flex-wrap items-center gap-1.5"></div>
-
-                        <!-- パス描画進捗バッジ -->
-                        <div id="path-render-status" class="hidden text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1 items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
-                            <span id="path-render-status-text">全試行パスを描画中...</span>
-                        </div>
+                        <!-- 口座内訳モード用シナリオ切替バー -->
+                        <div id="mc-accounts-scenario-bar" class="hidden flex flex-wrap items-center gap-1.5 bg-teal-50/70 border border-teal-200/80 rounded-xl px-2.5 py-2 text-xs"></div>
 
                         <!-- Canvas領域 -->
                         <div class="relative w-full h-[320px] sm:h-[420px] select-none" id="mc-chart-container">
                             <canvas id="mc-chart-canvas" class="w-full h-full block cursor-crosshair"></canvas>
-                            <!-- ホバーツールチップ -->
-                            <div id="mc-tooltip" class="hidden pointer-events-none absolute z-30 bg-slate-900/95 text-white rounded-xl shadow-xl border border-slate-700/80 p-2.5 text-[11px] leading-snug w-[268px] sm:w-[296px] max-w-[calc(100%-12px)] backdrop-blur-sm"></div>
+                            <div id="mc-tooltip" class="hidden"></div>
                         </div>
+                        <!-- 選択年齢インスペクタ（グラフ直下固定表示） -->
+                        <div id="mc-inspector" class="rounded-xl bg-slate-900 text-white border border-slate-700/80 p-3 text-[11px] leading-snug"></div>
                         <p class="text-[11px] text-slate-400">
-                            ※グラフをホバー（スマホはタップ・左右ドラッグ）で<strong>最高値 (Max)・最低値 (Min)</strong>・各シナリオ詳細を表示、<strong>2本指ピンチ（PCはCtrl+ホイール）</strong>でY軸を拡大・縮小できます。
+                            ※グラフをホバー（スマホはタップ・左右ドラッグ）または下の「◀ / ▶」ボタンで任意の年齢の詳細を確認できます。<strong>2本指ピンチ（PCはCtrl+ホイール）</strong>でY軸を拡大・縮小できます。
                         </p>
                     </section>
 
 
 
-                    <!-- 横並び比較サマリーカード（スリム3指標＋詳細折りたたみ） -->
+                    <!-- 横並び比較サマリーカード／コンパクト比較表 -->
                     <section class="space-y-2">
-                        <div class="flex items-center justify-between px-1">
-                            <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider">シナリオ別サマリー（中央値ベース）</h3>
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider">シナリオ別サマリー（中央値ベース）</h3>
+                                <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold">
+                                    <button type="button" id="mc-sumview-cards" onclick="setMcSummaryViewMode('cards')" class="px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm transition">カード</button>
+                                    <button type="button" id="mc-sumview-table" onclick="setMcSummaryViewMode('table')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">比較表</button>
+                                </div>
+                            </div>
                             <span id="summary-ages-hint" class="text-[11px] text-slate-500 font-semibold tabular-nums">基本パラメータを入力して実行してください</span>
                         </div>
                         <div id="mc-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
@@ -645,34 +707,21 @@
                         </div>
                         <div id="sec-mc-table-body" class="hidden border-t border-slate-200">
                             <div class="p-3 bg-slate-50/50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2 text-xs">
+                                <div class="flex flex-wrap items-center gap-2 text-xs">
                                     <span class="font-bold text-slate-600">表示シナリオ:</span>
                                     <select id="select-mc-table-scenario" onchange="renderMcDetailTable()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800 text-xs"></select>
+                                    <div class="inline-flex flex-wrap items-center bg-white border border-slate-200 rounded-lg p-0.5 text-[11px] font-bold">
+                                        <button type="button" id="mc-tcol-all" onclick="setMcTableColGroup('all')" class="px-2 py-0.5 rounded-md bg-slate-900 text-white transition">すべて</button>
+                                        <button type="button" id="mc-tcol-balance" onclick="setMcTableColGroup('balance')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">残高・口座</button>
+                                        <button type="button" id="mc-tcol-withdraw" onclick="setMcTableColGroup('withdraw')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">取崩・税金</button>
+                                        <button type="button" id="mc-tcol-spread" onclick="setMcTableColGroup('spread')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">ばらつき</button>
+                                    </div>
                                 </div>
-                                <span class="text-[11px] text-slate-500">単位：万円（生存率は残高&gt;0円の試行割合）</span>
+                                <span class="text-[11px] text-slate-500">単位：万円（年齢列固定・生存率は残高&gt;0円の試行割合）</span>
                             </div>
                             <div class="overflow-x-auto max-h-[420px] custom-scrollbar">
                                 <table class="w-full text-xs text-right border-collapse tabular-nums">
-                                    <thead class="bg-slate-100 text-slate-600 font-bold sticky top-0 z-10">
-                                        <tr>
-                                            <th class="py-2.5 px-3 text-center border-b border-slate-200">年齢</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200">純累積元本</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">残高 中央値</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-teal-700">NISA残高(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-violet-700">特定口座(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200">残高 平均</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-emerald-700">最高値 (Max)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200">上位5%</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200">下位5%</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-rose-700">最低値 (Min)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-amber-700">単年取崩(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200">累計取崩(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-rose-600">単年税金(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-rose-700">累計税金(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200 text-indigo-700">総価値(中央)</th>
-                                            <th class="py-2.5 px-3 border-b border-slate-200">生存率</th>
-                                        </tr>
-                                    </thead>
+                                    <thead id="mc-detail-table-head" class="bg-slate-100 text-slate-600 font-bold sticky top-0 z-20"></thead>
                                     <tbody id="mc-detail-table-body" class="divide-y divide-slate-100"></tbody>
                                 </table>
                             </div>
@@ -682,6 +731,16 @@
 
                 <!-- ================= TAB 2: オルカン過去実績バックテスト ================= -->
                 <div id="view-hist" class="hidden space-y-4">
+                    <!-- 1行条件サマリーバー（過去実績タブ共通） -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[10px] font-extrabold shrink-0">適用条件</span>
+                            <span id="hist-cond-summary-text" class="font-bold text-slate-700 truncate tabular-nums">基本パラメータを入力して実行してください</span>
+                        </div>
+                        <button type="button" onclick="focusConditionSettings()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold transition shrink-0">
+                            <span>条件設定へ</span>
+                        </button>
+                    </div>
 
                     <!-- 過去実績コントロール＆推移グラフ -->
                     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-3.5">
@@ -739,11 +798,15 @@
                         <!-- 過去実績スパゲッティ推移Canvas -->
                         <div class="relative w-full h-[300px] sm:h-[380px] select-none" id="hist-line-container">
                             <canvas id="hist-line-canvas" class="w-full h-full block cursor-crosshair"></canvas>
-                            <div id="hist-tooltip" class="hidden pointer-events-none absolute z-30 bg-slate-900/95 text-white rounded-xl shadow-xl border border-slate-700/80 p-2.5 text-[11px] leading-snug w-[248px] sm:w-[276px] max-w-[calc(100%-12px)] backdrop-blur-sm"></div>
+                            <div id="hist-tooltip" class="hidden"></div>
                         </div>
+                        <!-- 過去実績 選択年齢インスペクタ（グラフ直下固定表示） -->
+                        <div id="hist-inspector" class="rounded-xl bg-slate-900 text-white border border-slate-700/80 p-3 text-[11px] leading-snug"></div>
 
                         <!-- 過去実績サマリーKPI -->
                         <div id="hist-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+                        <!-- モンテカルロ中央値との比較コメント -->
+                        <div id="hist-mc-diff-note" class="hidden rounded-xl bg-violet-50/80 border border-violet-200/80 px-3 py-2 text-[11px] text-violet-950 font-semibold leading-relaxed"></div>
                     </section>
 
                     <!-- 開始年別 最終資産・棒グラフ -->
@@ -855,18 +918,22 @@
     let mcMetricMode = 'balance';
     let mcRangeMode = 'p90';
     let mcScaleMode = 'linear';
-    let mcPathMode = 'all';
     let mcYZoom = 1.0;
     let mcValueMode = 'nominal'; // 'nominal' | 'real'
     let goalSolverMode = 'withdraw'; // 'withdraw' | 'contrib'
     let lastGoalSolved = null;
     let draftSaveTimer = null;
     let histYZoom = 1.0;
-    let mcZoomCommitTimer = null;
     let mcHoverIndex = -1;
+    let mcTableColGroup = 'all'; // 'all' | 'balance' | 'withdraw' | 'spread'
+    let mcBaseScenarioId = null;
+    let mcSummaryViewMode = 'cards'; // 'cards' | 'table'
+    let mcWithdrawUnit = 'annual'; // 'annual' | 'monthly'
+    let mcAccountsScenarioId = null;
+    let quickTweakTimer = null;
+    let pinnedSnapshotA = null;
     let mcChartLayout = null;
     let mcOffscreenCanvas = null;
-    let mcPathRenderJobId = 0;
     let simRunToken = 0;
     let autoRecalcTimer = null;
     let isDirty = false;
@@ -1231,9 +1298,9 @@
             },
             commonEvents: [],
             scenarios: [
-                { id: 1, name: '保守運用', returnRate: 3.0, riskRate: 8.0, color: '#f59e0b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
+                { id: 1, name: '積極運用', returnRate: 7.0, riskRate: 16.0, color: '#3b82f6', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
                 { id: 2, name: 'バランス・堅実運用', returnRate: 5.0, riskRate: 12.0, color: '#10b981', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
-                { id: 3, name: '積極運用', returnRate: 7.0, riskRate: 16.0, color: '#3b82f6', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
+                { id: 3, name: '保守運用', returnRate: 3.0, riskRate: 8.0, color: '#f59e0b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] },
                 { id: 4, name: '銀行預金', returnRate: 0.4, riskRate: 0.0, color: '#64748b', visible: true, expanded: false, overrideInitial: '', overrideContrib: '', overrideWithdraw: '', eventMode: 'merge', events: [] }
             ],
             withdrawCompare: {
@@ -2038,6 +2105,7 @@
         if (!c) {
             if (el) el.textContent = `条件未入力（年齢・金額を入力してください） / ${activeList.length}${modeUnit}`;
             if (hint) hint.textContent = '基本パラメータを入力して実行してください';
+            updateMcConditionSummaryAndQuickTweak(null, activeList, modeUnit);
             return;
         }
         if (el) {
@@ -2055,6 +2123,108 @@
         if (hint) {
             hint.textContent = `${c.withdrawalAge}歳取崩開始 → ${c.endAge}歳終了`;
         }
+        updateMcConditionSummaryAndQuickTweak(c, activeList, modeUnit);
+    }
+
+    function updateMcConditionSummaryAndQuickTweak(c, activeList, modeUnit) {
+        const sumEl = document.getElementById('mc-cond-summary-text');
+        const histSumEl = document.getElementById('hist-cond-summary-text');
+        let condLine = '条件未入力（年齢・金額を入力してください）';
+        if (c) {
+            const wTxt = isWithdrawCompareMode()
+                ? `共通年利${withdrawCompareCfg.returnRate}%/σ${withdrawCompareCfg.riskRate}%`
+                : (c.withdrawMode === 'rate'
+                    ? `取崩年${c.withdrawRate}%`
+                    : (c.withdrawMode === 'rate_capped'
+                        ? `取崩年${c.withdrawRate}%(上下限)`
+                        : (c.withdrawMode === 'hybrid'
+                            ? `取崩${c.monthlyWithdraw}万+年${c.withdrawRate}%`
+                            : `取崩${c.monthlyWithdraw}万/月`)));
+            const taxTxt = c.taxMode === 'taxed' ? `税金考慮(NISA${c.nisaLimit}万)` : '税金なし';
+            const infTxt = c.inflationRate > 0 ? `・インフレ${c.inflationRate}%` : '';
+            const evCount = (commonEvents || []).filter(e => e.enabled !== false).length;
+            const evTxt = evCount > 0 ? `・イベント${evCount}件` : '';
+            condLine = `${c.currentAge}〜${c.endAge}歳(取崩${c.withdrawalAge}歳) ｜ 初期${c.initialAsset}万・積立${c.monthlyContrib}万/月・${wTxt} ｜ ${taxTxt}${infTxt}${evTxt}`;
+        }
+        if (sumEl) sumEl.textContent = condLine;
+        if (histSumEl) histSumEl.textContent = condLine;
+        const qtContrib = document.getElementById('qt-val-contrib');
+        const qtWAge = document.getElementById('qt-val-withdraw-age');
+        const qtWLbl = document.getElementById('qt-lbl-withdraw');
+        const qtWVal = document.getElementById('qt-val-withdraw');
+        const qtWMinus = document.getElementById('qt-btn-w-minus');
+        const qtWPlus = document.getElementById('qt-btn-w-plus');
+        if (qtContrib && qtWAge && qtWVal) {
+            if (!c) {
+                qtContrib.textContent = '—';
+                qtWAge.textContent = '—';
+                qtWVal.textContent = '—';
+            } else {
+                qtContrib.textContent = `${c.monthlyContrib}万円/月`;
+                qtWAge.textContent = `${c.withdrawalAge}歳`;
+                const isRate = !isWithdrawCompareMode() && (c.withdrawMode === 'rate' || c.withdrawMode === 'rate_capped');
+                if (qtWLbl) qtWLbl.textContent = isRate ? '取崩年率' : '毎月取崩';
+                qtWVal.textContent = isRate ? `年${c.withdrawRate.toFixed(1)}%` : `${c.monthlyWithdraw}万円/月`;
+                if (qtWMinus) qtWMinus.textContent = isRate ? '−0.5%' : '−1万';
+                if (qtWPlus) qtWPlus.textContent = isRate ? '+0.5%' : '+1万';
+            }
+        }
+    }
+
+    function toggleQuickTweakPanel(forceState) {
+        const panel = document.getElementById('mc-quick-tweak-panel');
+        const btn = document.getElementById('btn-toggle-quick-tweak');
+        if (!panel) return;
+        const nextOpen = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !nextOpen);
+        if (btn) btn.setAttribute('aria-expanded', String(nextOpen));
+    }
+
+    function focusConditionSettings() {
+        if (window.innerWidth < 1024) {
+            toggleMobileSettingsPanel(true);
+            return;
+        }
+        const el = document.getElementById('input-current-age');
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.focus();
+        }
+    }
+
+    function stepQuickTweak(kind, dir) {
+        const c = getCommonConfig(false);
+        if (!c) {
+            showToast('先に基本パラメータ（年齢・金額）を入力してください', 'info');
+            return;
+        }
+        if (kind === 'contrib') {
+            const el = document.getElementById('input-monthly-contrib');
+            if (!el) return;
+            const next = Math.max(0, Math.round((c.monthlyContrib + dir * 1) * 10) / 10);
+            el.value = next;
+        } else if (kind === 'withdrawAge') {
+            const el = document.getElementById('input-withdrawal-age');
+            if (!el) return;
+            const next = Math.max(c.currentAge + 1, Math.min(c.endAge - 1, c.withdrawalAge + dir));
+            el.value = next;
+        } else if (kind === 'withdraw') {
+            const isRate = !isWithdrawCompareMode() && (c.withdrawMode === 'rate' || c.withdrawMode === 'rate_capped');
+            if (isRate) {
+                const el = document.getElementById('input-withdraw-rate');
+                if (!el) return;
+                const next = Math.max(0.5, Math.min(30, Math.round((c.withdrawRate + dir * 0.5) * 10) / 10));
+                el.value = next.toFixed(1);
+            } else {
+                const el = document.getElementById('input-monthly-withdraw');
+                if (!el) return;
+                const next = Math.max(0, Math.round((c.monthlyWithdraw + dir * 1) * 10) / 10);
+                el.value = next;
+            }
+        }
+        onCommonInputChange();
+        clearTimeout(quickTweakTimer);
+        quickTweakTimer = setTimeout(() => triggerSimulation(false), 180);
     }
 
     function markDirtyAndMaybeRecalc() {
@@ -2276,6 +2446,56 @@
         markDirtyAndMaybeRecalc();
     }
 
+    function moveScenario(id, delta) {
+        const list = getActiveScenarioList();
+        const idx = list.findIndex(s => s.id === id);
+        const nextIdx = idx + delta;
+        if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return;
+        const copy = list.slice();
+        const [item] = copy.splice(idx, 1);
+        copy.splice(nextIdx, 0, item);
+        setActiveScenarioList(copy);
+        if (computedResults.length > 0) {
+            const orderMap = new Map(copy.map((s, i) => [s.id, i]));
+            computedResults.sort((a, b) => (orderMap.get(a.scenario.id) ?? 99) - (orderMap.get(b.scenario.id) ?? 99));
+        }
+        renderScenarios();
+        renderMcLegendBar();
+        renderMcSummaryCards();
+        populateMcTableScenarioSelect();
+        renderMcDetailTable();
+        redrawMcChart(true);
+        scheduleDraftSave();
+    }
+
+    function duplicateScenario(id) {
+        const list = getActiveScenarioList();
+        const isWd = isWithdrawCompareMode();
+        if (list.length >= 5) {
+            showToast(isWd ? '比較する取崩方式は最大5つまで登録できます' : '比較シナリオは最大5つまで登録できます', 'warn');
+            return;
+        }
+        const idx = list.findIndex(s => s.id === id);
+        if (idx < 0) return;
+        const src = list[idx];
+        const usedColors = new Set(list.map(s => s.color));
+        const nextColor = SCENARIO_COLORS.find(c => !usedColors.has(c)) || SCENARIO_COLORS[list.length % SCENARIO_COLORS.length];
+        const cloned = {
+            ...src,
+            id: isWd ? nextWithdrawScenarioId++ : nextScenarioId++,
+            name: `${src.name} (コピー)`,
+            color: nextColor,
+            expanded: false,
+            events: (src.events || []).map(ev => ({ ...cloneEventRecord(ev), id: nextEventId++ }))
+        };
+        const copy = list.slice();
+        copy.splice(idx + 1, 0, cloned);
+        setActiveScenarioList(copy);
+        renderScenarios();
+        markDirtyAndMaybeRecalc();
+        showToast(`「${src.name}」を複製しました`, 'success');
+    }
+
     function removeScenario(id) {
         const list = getActiveScenarioList();
         if (list.length <= 1) {
@@ -2415,7 +2635,7 @@
         const container = document.getElementById('scenarios-list');
         if (!container) return;
 
-        container.innerHTML = list.map(sc => {
+        container.innerHTML = list.map((sc, scIdx) => {
             const hasCustom = isWd
                 ? (sc.overrideInitial !== '' || sc.overrideContrib !== '' || !!sc.overrideTaxWithdrawOrder || (sc.events && sc.events.length > 0) || sc.eventMode === 'only')
                 : (sc.overrideInitial !== '' || sc.overrideContrib !== '' || sc.overrideWithdraw !== '' || (sc.events && sc.events.length > 0) || sc.eventMode === 'only');
@@ -2487,11 +2707,16 @@
                         <input type="checkbox" ${sc.visible ? 'checked' : ''} onchange="toggleScenarioVisibility(${sc.id})" class="w-4 h-4 rounded border-slate-300 cursor-pointer shrink-0" style="accent-color:${sc.color};">
                         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${sc.color};"></span>
                         <input type="text" value="${escapeHtml(sc.name)}" oninput="updateScenarioField(${sc.id}, 'name', this.value)" class="flex-1 min-w-0 text-xs font-extrabold text-slate-800 bg-transparent border-b border-transparent focus:border-blue-400 focus:outline-none py-0.5">
-                        ${list.length > 1 ? `
-                            <button type="button" onclick="removeScenario(${sc.id})" class="p-1 text-slate-400 hover:text-rose-600 transition shrink-0" title="削除">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            </button>
-                        ` : ''}
+                        <div class="inline-flex items-center gap-0.5 shrink-0">
+                            <button type="button" onclick="moveScenario(${sc.id}, -1)" ${scIdx === 0 ? 'disabled' : ''} class="w-5 h-5 rounded text-[11px] font-bold text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 transition" title="上へ移動">↑</button>
+                            <button type="button" onclick="moveScenario(${sc.id}, 1)" ${scIdx === list.length - 1 ? 'disabled' : ''} class="w-5 h-5 rounded text-[11px] font-bold text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-25 transition" title="下へ移動">↓</button>
+                            <button type="button" onclick="duplicateScenario(${sc.id})" ${list.length >= 5 ? 'disabled' : ''} class="px-1.5 h-5 rounded text-[10px] font-bold text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-25 transition" title="複製">複製</button>
+                            ${list.length > 1 ? `
+                                <button type="button" onclick="removeScenario(${sc.id})" class="p-0.5 text-slate-400 hover:text-rose-600 transition" title="削除">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                            ` : ''}
+                        </div>
                     </div>
                     ${frontControlsHtml}
                     <button type="button" onclick="toggleScenarioDetail(${sc.id})" class="w-full flex items-center justify-between text-[11px] font-semibold ${hasCustom ? 'text-blue-700 bg-blue-50/70' : 'text-slate-500 hover:text-slate-700 bg-slate-50'} px-2.5 py-1 rounded-lg transition">
@@ -2902,8 +3127,6 @@
                     medianDepletionAge: depletedAge
                 },
                 milestoneSurvivals: computeMilestoneSurvivals(sched.ages, survival, commonCfg.withdrawalAge, commonCfg.endAge),
-                balancePaths: balArr,
-                withdrawPaths: wArr,
                 stats: {
                     balance: makeDetStats(balArr),
                     nisa: makeDetStats(nisaArr),
@@ -3019,6 +3242,7 @@
         const colAnnTax = new Float32Array(NUM_TRIALS);
         const colCumTax = new Float32Array(NUM_TRIALS);
         const colTot = new Float32Array(NUM_TRIALS);
+        const trialOrder = new Int32Array(NUM_TRIALS);
 
         for (let p = 0; p < numPoints; p++) {
             let sumB = 0, sumN = 0, sumTx = 0, sumAW = 0, sumW = 0, sumATx = 0, sumCTx = 0, sumT = 0, alive = 0;
@@ -3032,6 +3256,7 @@
                 const cTx = taxPaidPaths[idx];
                 const aTx = p === 0 ? 0 : Math.max(0, cTx - taxPaidPaths[idx - 1]);
                 const tot = b + w;
+                trialOrder[t] = t;
                 colBal[t] = b;
                 colNisa[t] = nb;
                 colTax[t] = tb;
@@ -3052,11 +3277,23 @@
             }
             survival[p] = (alive / NUM_TRIALS) * 100;
 
+            // 合計資産残高の中央値に該当する試行からNISA・特定口座の内訳を抽出し、NISA+特定=資産残高を常に厳密一致させる
+            trialOrder.sort((a, b) => colBal[a] - colBal[b]);
+            const midPos = 0.50 * (NUM_TRIALS - 1);
+            const midLo = Math.floor(midPos);
+            const midHi = Math.ceil(midPos);
+            const midFrac = midPos - midLo;
+            const tLo = trialOrder[midLo];
+            const tHi = trialOrder[midHi];
+            const exactBalMed = colBal[tLo] + (colBal[tHi] - colBal[tLo]) * midFrac;
+            const alignedNisaMed = Math.max(0, Math.min(exactBalMed, colNisa[tLo] + (colNisa[tHi] - colNisa[tLo]) * midFrac));
+            const alignedTaxMed = Math.max(0, exactBalMed - alignedNisaMed);
+
             colBal.sort();
             balStats.mean[p] = sumB / NUM_TRIALS;
             balStats.min[p] = colBal[0];
             balStats.p05[p] = quantileSorted(colBal, 0.05);
-            balStats.median[p] = quantileSorted(colBal, 0.50);
+            balStats.median[p] = exactBalMed;
             balStats.p95[p] = quantileSorted(colBal, 0.95);
             balStats.max[p] = colBal[NUM_TRIALS - 1];
 
@@ -3064,7 +3301,7 @@
             nisaStats.mean[p] = sumN / NUM_TRIALS;
             nisaStats.min[p] = colNisa[0];
             nisaStats.p05[p] = quantileSorted(colNisa, 0.05);
-            nisaStats.median[p] = quantileSorted(colNisa, 0.50);
+            nisaStats.median[p] = alignedNisaMed;
             nisaStats.p95[p] = quantileSorted(colNisa, 0.95);
             nisaStats.max[p] = colNisa[NUM_TRIALS - 1];
 
@@ -3072,7 +3309,7 @@
             taxStats.mean[p] = sumTx / NUM_TRIALS;
             taxStats.min[p] = colTax[0];
             taxStats.p05[p] = quantileSorted(colTax, 0.05);
-            taxStats.median[p] = quantileSorted(colTax, 0.50);
+            taxStats.median[p] = alignedTaxMed;
             taxStats.p95[p] = quantileSorted(colTax, 0.95);
             taxStats.max[p] = colTax[NUM_TRIALS - 1];
 
@@ -3136,8 +3373,6 @@
                 medianDepletionAge
             },
             milestoneSurvivals: computeMilestoneSurvivals(sched.ages, survival, commonCfg.withdrawalAge, commonCfg.endAge),
-            balancePaths,
-            withdrawPaths,
             stats: {
                 balance: balStats,
                 nisa: nisaStats,
@@ -3782,7 +4017,7 @@
     }
 
     // =========================================================================
-    // モンテカルロ UI ＆ Canvas 描画（オフスクリーン10,000本パスキャッシュ対応）
+    // モンテカルロ UI ＆ Canvas 描画（オフスクリーンキャッシュ対応）
     // =========================================================================
     function switchMainTab(tab) {
         const prevTab = activeMainTab;
@@ -3854,9 +4089,71 @@
         }
     }
 
+    function metricDisplayVal(rawVal, idx, metricMode = mcMetricMode) {
+        const v = displayVal(rawVal, idx);
+        if (metricMode === 'annualWithdraw' && mcWithdrawUnit === 'monthly') return v / 12;
+        return v;
+    }
+
+    function setMcWithdrawUnit(unit) {
+        mcWithdrawUnit = unit === 'monthly' ? 'monthly' : 'annual';
+        const bAnn = document.getElementById('btn-wunit-annual');
+        const bMon = document.getElementById('btn-wunit-monthly');
+        if (bAnn && bMon) {
+            bAnn.className = mcWithdrawUnit === 'annual'
+                ? 'px-2 py-1 rounded-lg bg-amber-700 text-white transition whitespace-nowrap'
+                : 'px-2 py-1 rounded-lg text-amber-800 hover:text-amber-950 transition whitespace-nowrap';
+            bMon.className = mcWithdrawUnit === 'monthly'
+                ? 'px-2 py-1 rounded-lg bg-amber-700 text-white transition whitespace-nowrap'
+                : 'px-2 py-1 rounded-lg text-amber-800 hover:text-amber-950 transition whitespace-nowrap';
+        }
+        renderMcLegendBar();
+        redrawMcChart(true);
+        renderMcDetailTable();
+    }
+
+    function setMcAccountsScenario(scId) {
+        mcAccountsScenarioId = scId;
+        renderMcAccountsScenarioBar();
+        redrawMcChart(true);
+    }
+
+    function getAccountsTargetResult() {
+        if (!computedResults.length) return null;
+        let res = computedResults.find(r => r.scenario.id === mcAccountsScenarioId);
+        if (!res) {
+            res = computedResults.find(r => r.scenario.visible) || computedResults[0];
+            if (res) mcAccountsScenarioId = res.scenario.id;
+        }
+        return res;
+    }
+
+    function renderMcAccountsScenarioBar() {
+        const bar = document.getElementById('mc-accounts-scenario-bar');
+        if (!bar) return;
+        if (mcMetricMode !== 'accounts') {
+            bar.classList.add('hidden');
+            return;
+        }
+        bar.classList.remove('hidden');
+        const target = getAccountsTargetResult();
+        if (!target) {
+            bar.innerHTML = '<span class="text-slate-500">シミュレーションを実行すると口座内訳（NISA / 特定口座）が表示されます</span>';
+            return;
+        }
+        const scBtns = computedResults.map(r => {
+            const active = r.scenario.id === target.scenario.id;
+            return `<button type="button" onclick="setMcAccountsScenario(${r.scenario.id})" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}"><span class="w-2 h-2 rounded-full" style="background:${r.scenario.color};"></span><span>${escapeHtml(r.scenario.name)}</span></button>`;
+        }).join('');
+        const taxNote = isTaxModeEnabled()
+            ? '<span class="inline-flex items-center gap-2 ml-auto text-[11px] font-bold"><span class="inline-flex items-center gap-1 text-teal-700"><span class="w-2.5 h-2.5 rounded-sm bg-teal-500/70 inline-block"></span>NISA口座</span><span class="inline-flex items-center gap-1 text-violet-700"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500/70 inline-block"></span>特定口座</span></span>'
+            : '<span class="ml-auto text-[11px] font-semibold text-amber-800">※税金考慮OFFのため全額が非課税扱い（詳細設定で税金考慮ONにするとNISA/特定に分かれます）</span>';
+        bar.innerHTML = `<span class="text-[11px] font-extrabold text-teal-900 mr-1">対象シナリオ:</span>${scBtns}${taxNote}`;
+    }
+
     function setMcMetricMode(mode) {
         mcMetricMode = mode;
-        ['balance', 'annualWithdraw', 'withdraw', 'total'].forEach(m => {
+        ['balance', 'annualWithdraw', 'withdraw', 'total', 'accounts'].forEach(m => {
             const btn = document.getElementById(`mc-metric-${m}`);
             if (!btn) return;
             if (m === mode) {
@@ -3865,7 +4162,10 @@
                 btn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-bold transition whitespace-nowrap';
             }
         });
+        const unitToggle = document.getElementById('mc-withdraw-unit-toggle');
+        if (unitToggle) unitToggle.classList.toggle('hidden', mode !== 'annualWithdraw');
         renderMcLegendBar();
+        renderMcAccountsScenarioBar();
         redrawMcChart(true);
     }
 
@@ -3890,12 +4190,6 @@
             b2.className = mode === 'log' ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]' : 'px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-[11px]';
         }
         updateChartSettingsSummaryBadge();
-        redrawMcChart(true);
-    }
-
-    function onPathModeChange() {
-        const sel = document.getElementById('select-path-mode');
-        mcPathMode = sel ? sel.value : 'all';
         redrawMcChart(true);
     }
 
@@ -3960,7 +4254,20 @@
         const bar = document.getElementById('mc-legend-bar');
         if (!bar) return;
         const refChecked = document.getElementById('layer-principal')?.checked !== false;
-        const refLabel = mcMetricMode === 'withdraw' ? '計画累計取崩額 (参考線)' : (mcMetricMode === 'annualWithdraw' ? '計画単年取崩額 (参考線)' : '純累積元本 (参考線)');
+        const refLabel = mcMetricMode === 'withdraw'
+            ? '計画累計取崩額 (参考線)'
+            : (mcMetricMode === 'annualWithdraw'
+                ? (mcWithdrawUnit === 'monthly' ? '計画月額取崩額 (参考線)' : '計画単年取崩額 (参考線)')
+                : '純累積元本 (参考線)');
+        if (mcMetricMode === 'accounts') {
+            bar.innerHTML = `
+                <button type="button" onclick="toggleReferenceLineFromLegend()" aria-pressed="${refChecked}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition cursor-pointer ${refChecked ? 'bg-white border-slate-300 text-slate-700 shadow-sm hover:bg-slate-50' : 'bg-slate-100 border-slate-200 text-slate-400 line-through'}">
+                    <span class="w-4 border-t-2 border-dotted ${refChecked ? 'border-slate-700' : 'border-slate-400'}"></span>
+                    <span>${refLabel}</span>
+                </button>
+            `;
+            return;
+        }
 
         const isWd = isWithdrawCompareMode();
         const scBtns = getActiveScenarioList().map(sc => {
@@ -4006,14 +4313,14 @@
             : 'px-1.5 h-6 rounded-lg hover:bg-slate-200/80 text-[11px] tabular-nums transition';
     }
 
-    function setMcYZoom(nextZoom, isLiveGesture = false) {
+    function setMcYZoom(nextZoom) {
         mcYZoom = clampYZoom(nextZoom);
         updateYZoomBadge('mc-yzoom-reset-btn', mcYZoom);
-        redrawMcChart(true, isLiveGesture);
+        redrawMcChart(true);
     }
 
     function stepMcYZoom(factor) {
-        setMcYZoom(mcYZoom * factor, false);
+        setMcYZoom(mcYZoom * factor);
     }
 
     function resetMcYZoom() {
@@ -4047,30 +4354,47 @@
         let maxVal = 0;
         let minPosVal = Infinity;
 
-        visibleResults.forEach(res => {
-            const st = res.stats[mcMetricMode];
-            const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
-            const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
-            for (let i = 0; i < res.numPoints; i++) {
-                const cands = [st.median[i]];
-                if (showMean) cands.push(st.mean[i]);
-                if (showBand || showBounds || mcPathMode !== 'none') {
-                    cands.push(upper[i], lower[i]);
-                }
-                for (let k = 0; k < cands.length; k++) {
-                    const v = displayVal(cands[k], i);
-                    if (v > maxVal) maxVal = v;
-                    if (v > 0 && v < minPosVal) minPosVal = v;
-                }
-            }
-            if (refShow) {
-                const refArr = mcMetricMode === 'withdraw' ? res.plannedWithdraw : (mcMetricMode === 'annualWithdraw' ? res.plannedAnnualWithdraw : res.principal);
-                for (let i = 0; i < refArr.length; i++) {
-                    const rv = displayVal(refArr[i], i);
-                    if (rv > maxVal) maxVal = rv;
+        if (mcMetricMode === 'accounts') {
+            const target = getAccountsTargetResult();
+            if (target) {
+                const nArr = target.stats.nisa ? target.stats.nisa.median : target.stats.balance.median;
+                const tArr = target.stats.tax ? target.stats.tax.median : null;
+                for (let i = 0; i < target.numPoints; i++) {
+                    const tot = displayVal((nArr[i] || 0) + (tArr ? (tArr[i] || 0) : 0), i);
+                    if (tot > maxVal) maxVal = tot;
+                    if (tot > 0 && tot < minPosVal) minPosVal = tot;
+                    if (refShow) {
+                        const rv = displayVal(target.principal[i], i);
+                        if (rv > maxVal) maxVal = rv;
+                    }
                 }
             }
-        });
+        } else {
+            visibleResults.forEach(res => {
+                const st = res.stats[mcMetricMode];
+                const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
+                const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
+                for (let i = 0; i < res.numPoints; i++) {
+                    const cands = [st.median[i]];
+                    if (showMean) cands.push(st.mean[i]);
+                    if (showBand || showBounds) {
+                        cands.push(upper[i], lower[i]);
+                    }
+                    for (let k = 0; k < cands.length; k++) {
+                        const v = metricDisplayVal(cands[k], i);
+                        if (v > maxVal) maxVal = v;
+                        if (v > 0 && v < minPosVal) minPosVal = v;
+                    }
+                }
+                if (refShow) {
+                    const refArr = mcMetricMode === 'withdraw' ? res.plannedWithdraw : (mcMetricMode === 'annualWithdraw' ? res.plannedAnnualWithdraw : res.principal);
+                    for (let i = 0; i < refArr.length; i++) {
+                        const rv = metricDisplayVal(refArr[i], i);
+                        if (rv > maxVal) maxVal = rv;
+                    }
+                }
+            });
+        }
 
         if (maxVal <= 0) maxVal = 100;
         const baseYMax = maxVal * 1.08;
@@ -4161,6 +4485,42 @@
                 ctx.fillText(`取崩開始 ${withdrawAge}歳`, wx + (wx > width - 85 ? -4 : 4), pad.top + 4);
                 ctx.restore();
             }
+
+            if (document.getElementById('layer-events')?.checked !== false && Array.isArray(commonEvents) && commonEvents.length > 0) {
+                const isWd = isWithdrawCompareMode();
+                const evByAge = new Map();
+                commonEvents.forEach(ev => {
+                    if (ev.enabled === false) return;
+                    if (isWd && (ev.type === 'withdraw' || ev.type === 'withdraw_rate' || ev.type === 'withdraw_hybrid')) return;
+                    const eIdx = ages.indexOf(ev.age);
+                    if (eIdx < 0) return;
+                    const typeFallback = ev.type === 'lump' ? 'スポット' : (ev.type === 'contrib' ? '積立変更' : '取崩変更');
+                    const lbl = (ev.label && ev.label.trim()) ? ev.label.trim() : typeFallback;
+                    if (!evByAge.has(ev.age)) evByAge.set(ev.age, { idx: eIdx, labels: [] });
+                    evByAge.get(ev.age).labels.push(lbl);
+                });
+                const evEntries = Array.from(evByAge.entries()).sort((a, b) => a[0] - b[0]);
+                evEntries.forEach(([evAge, info], rank) => {
+                    const ex = xForIdx(info.idx);
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(13, 148, 136, 0.45)';
+                    ctx.lineWidth = 1.1;
+                    ctx.setLineDash([2, 3]);
+                    ctx.beginPath();
+                    ctx.moveTo(ex, pad.top);
+                    ctx.lineTo(ex, pad.top + plotH);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    const txt = `${evAge}歳:${info.labels.slice(0, 2).join('/')}`;
+                    ctx.font = '700 9px Inter, "Noto Sans JP", sans-serif';
+                    const yOff = pad.top + 18 + (rank % 3) * 13;
+                    const alignRight = ex > width - 105;
+                    ctx.textAlign = alignRight ? 'right' : 'left';
+                    ctx.fillStyle = '#0f766e';
+                    ctx.fillText(txt, ex + (alignRight ? -4 : 4), yOff);
+                    ctx.restore();
+                });
+            }
         }
     }
 
@@ -4177,21 +4537,92 @@
         ctx.rect(pad.left, pad.top, plotW, plotH);
         ctx.clip();
 
+        if (mcMetricMode === 'accounts') {
+            const target = getAccountsTargetResult();
+            if (target) {
+                const nArr = target.stats.nisa ? target.stats.nisa.median : target.stats.balance.median;
+                const tArr = target.stats.tax ? target.stats.tax.median : null;
+                const baseY = yForVal(0);
+
+                // 特定口座（上層積み上げ）
+                if (tArr) {
+                    ctx.fillStyle = 'rgba(124, 58, 237, 0.36)';
+                    ctx.beginPath();
+                    for (let i = 0; i < target.numPoints; i++) {
+                        const x = xForIdx(i);
+                        const y = yForVal(displayVal((nArr[i] || 0) + (tArr[i] || 0), i));
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
+                    for (let i = target.numPoints - 1; i >= 0; i--) {
+                        ctx.lineTo(xForIdx(i), yForVal(displayVal(nArr[i] || 0, i)));
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#7c3aed';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    for (let i = 0; i < target.numPoints; i++) {
+                        const x = xForIdx(i), y = yForVal(displayVal((nArr[i] || 0) + (tArr[i] || 0), i));
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // NISA口座（下層）
+                ctx.fillStyle = 'rgba(13, 148, 136, 0.42)';
+                ctx.beginPath();
+                for (let i = 0; i < target.numPoints; i++) {
+                    const x = xForIdx(i), y = yForVal(displayVal(nArr[i] || 0, i));
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.lineTo(xForIdx(target.numPoints - 1), baseY);
+                ctx.lineTo(xForIdx(0), baseY);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.strokeStyle = '#0d9488';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                for (let i = 0; i < target.numPoints; i++) {
+                    const x = xForIdx(i), y = yForVal(displayVal(nArr[i] || 0, i));
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+
+                // 純累積元本（参考線）
+                if (showPrincipal) {
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 1.75;
+                    ctx.setLineDash([2, 4]);
+                    ctx.beginPath();
+                    for (let i = 0; i < target.principal.length; i++) {
+                        const x = xForIdx(i), y = yForVal(displayVal(target.principal[i], i));
+                        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+            ctx.restore();
+            return;
+        }
+
         if (showBand) {
             visibleResults.forEach(res => {
                 if (res.isDeterministic) return;
                 const st = res.stats[mcMetricMode];
                 const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
                 const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
-                ctx.fillStyle = hexToRgba(res.scenario.color, mcPathMode === 'none' ? 0.14 : 0.08);
+                ctx.fillStyle = hexToRgba(res.scenario.color, 0.14);
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
                     const x = xForIdx(i);
-                    const y = yForVal(displayVal(upper[i], i));
+                    const y = yForVal(metricDisplayVal(upper[i], i));
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 for (let i = res.numPoints - 1; i >= 0; i--) {
-                    ctx.lineTo(xForIdx(i), yForVal(displayVal(lower[i], i)));
+                    ctx.lineTo(xForIdx(i), yForVal(metricDisplayVal(lower[i], i)));
                 }
                 ctx.closePath();
                 ctx.fill();
@@ -4210,7 +4641,7 @@
                 [upper, lower].forEach(arr => {
                     ctx.beginPath();
                     for (let i = 0; i < res.numPoints; i++) {
-                        const x = xForIdx(i), y = yForVal(displayVal(arr[i], i));
+                        const x = xForIdx(i), y = yForVal(metricDisplayVal(arr[i], i));
                         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                     }
                     ctx.stroke();
@@ -4227,7 +4658,7 @@
             ctx.setLineDash([2, 4]);
             ctx.beginPath();
             for (let i = 0; i < refArr.length; i++) {
-                const x = xForIdx(i), y = yForVal(displayVal(refArr[i], i));
+                const x = xForIdx(i), y = yForVal(metricDisplayVal(refArr[i], i));
                 if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
             ctx.stroke();
@@ -4242,7 +4673,7 @@
                 ctx.setLineDash([6, 4]);
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
-                    const x = xForIdx(i), y = yForVal(displayVal(arr[i], i));
+                    const x = xForIdx(i), y = yForVal(metricDisplayVal(arr[i], i));
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 ctx.stroke();
@@ -4258,7 +4689,7 @@
                 ctx.lineJoin = 'round';
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
-                    const x = xForIdx(i), y = yForVal(displayVal(arr[i], i));
+                    const x = xForIdx(i), y = yForVal(metricDisplayVal(arr[i], i));
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 ctx.stroke();
@@ -4275,7 +4706,7 @@
                 let started = false;
                 for (let i = 0; i < ov.medianArr.length; i++) {
                     if (ov.medianArr[i] == null) continue;
-                    const x = xForIdx(i), y = yForVal(displayVal(ov.medianArr[i], i));
+                    const x = xForIdx(i), y = yForVal(metricDisplayVal(ov.medianArr[i], i));
                     if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
                 }
                 ctx.stroke();
@@ -4287,7 +4718,7 @@
                 started = false;
                 for (let i = 0; i < ov.worstArr.length; i++) {
                     if (ov.worstArr[i] == null) continue;
-                    const x = xForIdx(i), y = yForVal(displayVal(ov.worstArr[i], i));
+                    const x = xForIdx(i), y = yForVal(metricDisplayVal(ov.worstArr[i], i));
                     if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
                 }
                 ctx.stroke();
@@ -4322,14 +4753,38 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
+        if (mcMetricMode === 'accounts') {
+            const target = getAccountsTargetResult();
+            if (target) {
+                const nVal = displayVal(target.stats.nisa ? target.stats.nisa.median[mcHoverIndex] : target.stats.balance.median[mcHoverIndex], mcHoverIndex);
+                const tVal = displayVal(target.stats.tax ? target.stats.tax.median[mcHoverIndex] : 0, mcHoverIndex);
+                const pts = [
+                    { y: yForVal(nVal), color: '#0d9488' },
+                    { y: yForVal(nVal + tVal), color: '#7c3aed' }
+                ];
+                pts.forEach(pt => {
+                    if (pt.y >= pad.top && pt.y <= pad.top + plotH) {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.strokeStyle = pt.color;
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(hx, pt.y, 4.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                });
+            }
+            return;
+        }
+
         let overallMax = -Infinity;
         let overallMin = Infinity;
 
         visibleResults.forEach(res => {
             const st = res.stats[mcMetricMode];
-            const med = displayVal(st.median[mcHoverIndex], mcHoverIndex);
-            const mx = displayVal(st.max[mcHoverIndex], mcHoverIndex);
-            const mn = displayVal(st.min[mcHoverIndex], mcHoverIndex);
+            const med = metricDisplayVal(st.median[mcHoverIndex], mcHoverIndex);
+            const mx = metricDisplayVal(st.max[mcHoverIndex], mcHoverIndex);
+            const mn = metricDisplayVal(st.min[mcHoverIndex], mcHoverIndex);
             if (mx > overallMax) overallMax = mx;
             if (mn < overallMin) overallMin = mn;
 
@@ -4367,7 +4822,7 @@
         }
     }
 
-    async function redrawMcChart(rebuildBase = true, skipHeavyPaths = false) {
+    function redrawMcChart(rebuildBase = true) {
         const canvas = document.getElementById('mc-chart-canvas');
         const container = document.getElementById('mc-chart-container');
         if (!canvas || !container || container.clientWidth === 0) return;
@@ -4378,18 +4833,16 @@
         }
 
         if (!computedResults.length) {
-            const box = document.getElementById('path-render-status');
-            if (box) { box.classList.add('hidden'); box.classList.remove('inline-flex'); }
             drawEmptyCanvasMessage(
                 canvas,
                 container,
                 '条件を入力してシミュレーションを実行してください',
                 '現在年齢・取崩開始・終了年齢・金額を入力するとグラフが表示されます'
             );
+            renderMcInspector();
             return;
         }
 
-        const jobId = ++mcPathRenderJobId;
         const dpr = window.devicePixelRatio || 1;
         const width = container.clientWidth;
         const height = container.clientHeight;
@@ -4411,243 +4864,264 @@
         const withdrawAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
 
         drawMcGridAndAxes(octx, layout, ages, withdrawAge);
+        drawMcSummaryLayers(octx, layout, visibleResults);
+        if (mcHoverIndex < 0 || mcHoverIndex >= layout.numPoints) {
+            mcHoverIndex = getDefaultMcInspectIndex();
+        }
+        compositeMcChartWithOverlay();
+        renderMcAccountsScenarioBar();
+        renderMcInspector();
+    }
 
-        const statusText = document.getElementById('path-render-status-text');
-        const setStatusVisible = (show) => {
-            const box = document.getElementById('path-render-status');
-            if (!box) return;
-            box.classList.toggle('hidden', !show);
-            box.classList.toggle('inline-flex', show);
+    function isTaxModeEnabled() {
+        return !!(currentCommonCfg && currentCommonCfg.taxMode === 'taxed');
+    }
+
+    function getDefaultMcInspectIndex() {
+        if (!computedResults.length) return -1;
+        const ages = computedResults[0].ages;
+        const wAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
+        const wIdx = ages.indexOf(wAge);
+        return wIdx >= 0 ? wIdx : ages.length - 1;
+    }
+
+    function stepMcInspectAge(delta) {
+        if (!computedResults.length) return;
+        const maxIdx = computedResults[0].numPoints - 1;
+        const cur = mcHoverIndex >= 0 ? mcHoverIndex : getDefaultMcInspectIndex();
+        mcHoverIndex = Math.max(0, Math.min(maxIdx, cur + delta));
+        compositeMcChartWithOverlay();
+        renderMcInspector();
+    }
+
+    function jumpMcInspectAge(targetIdx) {
+        if (!computedResults.length) return;
+        const maxIdx = computedResults[0].numPoints - 1;
+        mcHoverIndex = Math.max(0, Math.min(maxIdx, targetIdx));
+        compositeMcChartWithOverlay();
+        renderMcInspector();
+    }
+
+    function jumpHistInspectAge(targetIdx) {
+        if (!histLineLayout || !histResults.length) return;
+        histHoverIndex = Math.max(0, Math.min(histLineLayout.maxLen - 1, targetIdx));
+        redrawHistLineChart();
+    }
+
+    function buildAgeJumpChipsHtml(ages, currentIdx, fnName) {
+        if (!ages || ages.length < 2) return '';
+        const wAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
+        const candidates = [];
+        const addCand = (age, label) => {
+            const idx = ages.indexOf(age);
+            if (idx >= 0 && !candidates.some(c => c.idx === idx)) {
+                candidates.push({ idx, label });
+            }
         };
+        addCand(wAge, `開始(${wAge}歳)`);
+        addCand(75, '75歳');
+        addCand(85, '85歳');
+        addCand(ages[ages.length - 1], `最終(${ages[ages.length - 1]}歳)`);
+        return `<div class="inline-flex flex-wrap items-center gap-1 ml-1">${candidates.map(c => {
+            const active = c.idx === currentIdx;
+            return `<button type="button" onclick="${fnName}(${c.idx})" class="px-1.5 py-0.5 rounded text-[10px] font-bold transition ${active ? 'bg-blue-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">${c.label}</button>`;
+        }).join('')}</div>`;
+    }
 
-        const stochastics = visibleResults.filter(r => !r.isDeterministic);
-        if (skipHeavyPaths || mcPathMode === 'none' || stochastics.length === 0) {
-            setStatusVisible(false);
-            drawMcSummaryLayers(octx, layout, visibleResults);
-            compositeMcChartWithOverlay();
+    function renderMcInspector() {
+        const panel = document.getElementById('mc-inspector');
+        if (!panel) return;
+        if (!computedResults.length) {
+            panel.innerHTML = '<div class="text-center text-slate-400 py-1">シミュレーションを実行すると、ここに選択年齢の詳細が表示されます</div>';
+            return;
+        }
+        const maxIdx = computedResults[0].numPoints - 1;
+        const idx = (mcHoverIndex >= 0 && mcHoverIndex <= maxIdx) ? mcHoverIndex : getDefaultMcInspectIndex();
+        if (idx < 0) return;
+
+        const visibleResults = computedResults.filter(r => r.scenario.visible);
+        const age = computedResults[0].ages[idx];
+        const isTaxed = isTaxModeEnabled();
+
+        if (mcMetricMode === 'accounts') {
+            const target = getAccountsTargetResult();
+            if (!target) return;
+            const nVal = displayVal(target.stats.nisa ? target.stats.nisa.median[idx] : target.stats.balance.median[idx], idx);
+            const tVal = displayVal(target.stats.tax ? target.stats.tax.median[idx] : 0, idx);
+            const totVal = nVal + tVal;
+            const nPct = totVal > 0 ? (nVal / totVal) * 100 : 0;
+            const tPct = totVal > 0 ? (tVal / totVal) * 100 : 0;
+            const prinVal = displayVal(target.principal[idx], idx);
+            const annTaxVal = target.stats.annualTax ? displayVal(target.stats.annualTax.median[idx], idx) : 0;
+            const cumTaxVal = target.stats.cumTax ? displayVal(target.stats.cumTax.median[idx], idx) : 0;
+            panel.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepMcInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
+                        <span class="font-extrabold text-xs sm:text-sm tabular-nums px-1">${age}歳時点</span>
+                        <button type="button" onclick="stepMcInspectAge(1)" ${idx >= maxIdx ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-900/80 text-teal-200">口座内訳・${escapeHtml(target.scenario.name)}</span>
+                        ${buildAgeJumpChipsHtml(computedResults[0].ages, idx, 'jumpMcInspectAge')}
+                    </div>
+                    <div class="text-[10px] text-slate-300 tabular-nums">純累積元本 <strong class="text-white">${formatMan(prinVal, true)}</strong></div>
+                </div>
+                <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
+                    <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2">
+                        <div class="text-[10px] text-slate-400">合計残高 (中央値)</div>
+                        <div class="text-sm font-extrabold text-white">${formatMan(totVal, true)}</div>
+                    </div>
+                    <div class="rounded-lg bg-teal-950/60 border border-teal-700/60 p-2">
+                        <div class="text-[10px] text-teal-300">NISA口座 (${nPct.toFixed(0)}%)</div>
+                        <div class="text-sm font-extrabold text-teal-200">${formatMan(nVal, true)}</div>
+                    </div>
+                    <div class="rounded-lg bg-violet-950/60 border border-violet-700/60 p-2">
+                        <div class="text-[10px] text-violet-300">特定口座 (${tPct.toFixed(0)}%)</div>
+                        <div class="text-sm font-extrabold text-violet-200">${formatMan(tVal, true)}</div>
+                    </div>
+                    <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2">
+                        <div class="text-[10px] text-rose-300">単年 / 累計税金</div>
+                        <div class="text-xs font-extrabold text-rose-200 mt-0.5">${formatMan(annTaxVal, true)} / ${formatMan(cumTaxVal, true)}</div>
+                    </div>
+                </div>
+            `;
             return;
         }
 
-        const pathsToDraw = mcPathMode === 'all' ? NUM_TRIALS : parseInt(mcPathMode, 10);
-        const step = Math.max(1, Math.floor(NUM_TRIALS / pathsToDraw));
-        const alpha = mcPathMode === 'all' ? 0.016 : (mcPathMode === '500' ? 0.06 : 0.14);
+        const metricLabel = mcMetricMode === 'balance'
+            ? '資産残高'
+            : (mcMetricMode === 'annualWithdraw'
+                ? (mcWithdrawUnit === 'monthly' ? '月額取崩額' : '単年取崩額')
+                : (mcMetricMode === 'withdraw' ? '累計取崩額' : '総価値'));
 
-        drawMcSummaryLayers(octx, layout, visibleResults);
-        compositeMcChartWithOverlay();
-
-        const workCanvas = document.createElement('canvas');
-        workCanvas.width = canvas.width;
-        workCanvas.height = canvas.height;
-        const wctx = workCanvas.getContext('2d');
-        wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawMcGridAndAxes(wctx, layout, ages, withdrawAge);
-
-        if (mcPathMode === 'all') {
-            setStatusVisible(true);
-            if (statusText) statusText.textContent = '全10,000試行パスを重ね描き中...';
-        } else {
-            setStatusVisible(false);
+        if (visibleResults.length === 0) {
+            panel.innerHTML = `<div class="font-bold text-slate-300">${age}歳時点</div><div class="text-slate-400 mt-1">表示中のシナリオがありません</div>`;
+            return;
         }
 
-        const { xForIdx, yForVal, pad, plotW, plotH } = layout;
-        const batchCount = mcPathMode === 'all' ? 600 : pathsToDraw;
+        let maxVal = -Infinity, maxSc = '';
+        let minVal = Infinity, minSc = '';
+        visibleResults.forEach(res => {
+            const st = res.stats[mcMetricMode];
+            const dMax = metricDisplayVal(st.max[idx], idx);
+            const dMin = metricDisplayVal(st.min[idx], idx);
+            if (dMax > maxVal) { maxVal = dMax; maxSc = res.scenario.name; }
+            if (dMin < minVal) { minVal = dMin; minSc = res.scenario.name; }
+        });
 
-        wctx.save();
-        wctx.beginPath();
-        wctx.rect(pad.left, pad.top, plotW, plotH);
-        wctx.clip();
-        wctx.lineWidth = 0.8;
+        const cards = visibleResults.map(res => {
+            const st = res.stats[mcMetricMode];
+            const med = metricDisplayVal(st.median[idx], idx);
+            const mean = metricDisplayVal(st.mean[idx], idx);
+            const p05 = metricDisplayVal(st.p05[idx], idx);
+            const mx = metricDisplayVal(st.max[idx], idx);
+            const mn = metricDisplayVal(st.min[idx], idx);
+            const surv = res.survival[idx];
+            const annMed = res.stats.annualWithdraw ? displayVal(res.stats.annualWithdraw.median[idx], idx) : 0;
+            const cumWMed = res.stats.withdraw ? displayVal(res.stats.withdraw.median[idx], idx) : 0;
+            const nisaMed = res.stats.nisa ? displayVal(res.stats.nisa.median[idx], idx) : null;
+            const taxMed = res.stats.tax ? displayVal(res.stats.tax.median[idx], idx) : null;
+            const annTaxMed = res.stats.annualTax ? displayVal(res.stats.annualTax.median[idx], idx) : 0;
+            const cumTaxMed = res.stats.cumTax ? displayVal(res.stats.cumTax.median[idx], idx) : 0;
+            const annSub = annMed > 0.05 && mcMetricMode === 'annualWithdraw'
+                ? (mcWithdrawUnit === 'monthly'
+                    ? `<span class="text-[10px] font-semibold text-amber-300 ml-1">(年${Math.round(annMed).toLocaleString()}万)</span>`
+                    : `<span class="text-[10px] font-semibold text-amber-300 ml-1">(月${(annMed / 12).toFixed(1)}万)</span>`)
+                : '';
 
-        for (let sIdx = 0; sIdx < stochastics.length; sIdx++) {
-            const res = stochastics[sIdx];
-            const np = res.numPoints;
-            const bp = res.balancePaths;
-            const wp = res.withdrawPaths;
-            wctx.strokeStyle = hexToRgba(res.scenario.color, alpha);
+            const acctRows = (isTaxed && nisaMed != null && taxMed != null)
+                ? `<div class="mt-1 pt-1 border-t border-slate-700/70 space-y-0.5 text-[10px] leading-tight tabular-nums">
+                    <div class="flex items-center justify-between gap-2 text-teal-300"><span>NISA残高</span><span class="font-semibold">${formatMan(nisaMed, true)}</span></div>
+                    <div class="flex items-center justify-between gap-2 text-violet-300"><span>特定口座残高</span><span class="font-semibold">${formatMan(taxMed, true)}</span></div>
+                </div>`
+                : '';
 
-            let drawn = 0;
-            for (let t = 0; t < NUM_TRIALS; t += step) {
-                if (drawn % batchCount === 0) {
-                    if (drawn > 0) {
-                        wctx.stroke();
-                        if (jobId !== mcPathRenderJobId) return;
-                        if (mcPathMode === 'all' && statusText) {
-                            const pct = Math.min(99, Math.round(((sIdx + t / NUM_TRIALS) / stochastics.length) * 100));
-                            statusText.textContent = `全10,000試行パス描画中 (${pct}%)...`;
-                        }
-                        await new Promise(resolve => setTimeout(resolve, 0));
-                        if (jobId !== mcPathRenderJobId) return;
-                    }
-                    wctx.beginPath();
-                }
+            const annualRows = (annMed > 0.05 || (isTaxed && annTaxMed > 0.05) || mcMetricMode === 'annualWithdraw')
+                ? `<div class="mt-1 pt-1 border-t border-slate-700/70 space-y-0.5 text-[10px] leading-tight tabular-nums">
+                    <div class="flex items-center justify-between gap-2 text-amber-300"><span>単年取崩額${annMed > 0.05 ? `（月${(annMed / 12).toFixed(1)}万）` : ''}</span><span class="font-semibold">${formatMan(annMed, true)}</span></div>
+                    ${isTaxed ? `<div class="flex items-center justify-between gap-2 text-rose-300"><span>単年税金</span><span class="font-semibold">${formatMan(annTaxMed, true)}</span></div>` : ''}
+                </div>`
+                : '';
 
-                const base = t * np;
-                for (let i = 0; i < np; i++) {
-                    let val;
-                    if (mcMetricMode === 'balance') val = bp[base + i];
-                    else if (mcMetricMode === 'annualWithdraw') val = i === 0 ? 0 : Math.max(0, wp[base + i] - wp[base + i - 1]);
-                    else if (mcMetricMode === 'withdraw') val = wp[base + i];
-                    else val = bp[base + i] + wp[base + i];
-                    const x = xForIdx(i);
-                    const y = yForVal(displayVal(val, i));
-                    if (i === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
-                }
-                drawn++;
+            const cumRows = (cumWMed > 0.05 || (isTaxed && cumTaxMed > 0.05) || mcMetricMode === 'withdraw')
+                ? `<div class="mt-1 pt-1 border-t border-slate-700/70 space-y-0.5 text-[10px] leading-tight tabular-nums">
+                    <div class="flex items-center justify-between gap-2 text-amber-200"><span>累計取崩額</span><span class="font-semibold">${formatMan(cumWMed, true)}</span></div>
+                    ${isTaxed ? `<div class="flex items-center justify-between gap-2 text-rose-300"><span>累計税金</span><span class="font-semibold">${formatMan(cumTaxMed, true)}</span></div>` : ''}
+                </div>`
+                : '';
+
+            return `
+                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 font-bold min-w-0">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background:${res.scenario.color};"></span>
+                            <span class="truncate">${escapeHtml(res.scenario.name)}</span>
+                        </span>
+                        <span class="font-extrabold tabular-nums shrink-0">${formatMan(med, true)}${annSub}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-x-2 text-[10px] leading-tight text-slate-300 tabular-nums mt-0.5">
+                        <span>下位5% <strong class="${p05 <= 0.05 ? 'text-rose-300' : 'text-sky-300'}">${formatMan(p05, true)}</strong>・生 ${surv.toFixed(1)}%</span>
+                        <span>平 ${formatMan(mean, true)} (<span class="text-emerald-300">高${formatMan(mx, true)}</span>/<span class="text-rose-300">低${formatMan(mn, true)}</span>)</span>
+                    </div>
+                    ${acctRows}
+                    ${annualRows}
+                    ${cumRows}
+                </div>
+            `;
+        }).join('');
+
+        const refRes = visibleResults[0];
+        const refVal = metricDisplayVal(mcMetricMode === 'withdraw' ? refRes.plannedWithdraw[idx] : (mcMetricMode === 'annualWithdraw' ? refRes.plannedAnnualWithdraw[idx] : refRes.principal[idx]), idx);
+        const refName = mcMetricMode === 'withdraw' ? '計画累計取崩' : (mcMetricMode === 'annualWithdraw' ? (mcWithdrawUnit === 'monthly' ? '計画月額取崩' : '計画単年取崩') : '純累積元本');
+        let histOvHtml = '';
+        if (document.getElementById('layer-hist-overlay')?.checked && histResults.length) {
+            const ov = getHistOverlaySeries(computedResults[0].numPoints);
+            if (ov && ov.medianArr[idx] != null) {
+                const hMed = displayVal(ov.medianArr[idx], idx);
+                const hWst = ov.worstArr[idx] != null ? displayVal(ov.worstArr[idx], idx) : null;
+                histOvHtml = `<span class="text-violet-300">オルカン実績: 中央${formatMan(hMed, true)}${hWst != null ? ` / 最悪(${ov.worstYear}) ${formatMan(hWst, true)}` : ''}</span>`;
             }
-            wctx.stroke();
         }
-        wctx.restore();
 
-        if (jobId !== mcPathRenderJobId) return;
-        drawMcSummaryLayers(wctx, layout, visibleResults);
+        const gridCols = visibleResults.length === 1 ? 'grid-cols-1' : (visibleResults.length === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4');
 
-        octx.setTransform(1, 0, 0, 1, 0, 0);
-        octx.clearRect(0, 0, mcOffscreenCanvas.width, mcOffscreenCanvas.height);
-        octx.drawImage(workCanvas, 0, 0);
-
-        setStatusVisible(false);
-        compositeMcChartWithOverlay();
+        panel.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stepMcInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
+                    <span class="font-extrabold text-xs sm:text-sm tabular-nums px-1">${age}歳時点</span>
+                    <button type="button" onclick="stepMcInspectAge(1)" ${idx >= maxIdx ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${metricLabel}</span>
+                    ${buildAgeJumpChipsHtml(computedResults[0].ages, idx, 'jumpMcInspectAge')}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
+                    <span class="text-emerald-300 font-bold">▲最高 ${formatMan(maxVal, true)} <span class="font-normal text-slate-400">(${escapeHtml(maxSc)})</span></span>
+                    <span class="text-rose-300 font-bold">▼最低 ${formatMan(minVal, true)} <span class="font-normal text-slate-400">(${escapeHtml(minSc)})</span></span>
+                    <span class="text-slate-300">${refName} <strong class="text-white">${formatMan(refVal, true)}</strong></span>
+                    ${histOvHtml}
+                </div>
+            </div>
+            <div class="mt-2 grid ${gridCols} gap-2">
+                ${cards}
+            </div>
+        `;
     }
 
     function updateMcTooltip(clientX, clientY) {
-        const tooltip = document.getElementById('mc-tooltip');
         const container = document.getElementById('mc-chart-container');
-        if (!tooltip || !container || !mcChartLayout || !computedResults.length) return;
-
+        if (!container || !mcChartLayout || !computedResults.length) return;
         const rect = container.getBoundingClientRect();
         const x = clientX - rect.left;
         const { pad, plotW, numPoints } = mcChartLayout;
         const clampedX = Math.max(pad.left, Math.min(pad.left + plotW, x));
         const idx = Math.round(((clampedX - pad.left) / plotW) * (numPoints - 1));
         mcHoverIndex = Math.max(0, Math.min(numPoints - 1, idx));
-
         compositeMcChartWithOverlay();
-
-        const visibleResults = computedResults.filter(r => r.scenario.visible);
-        const age = computedResults[0].ages[mcHoverIndex];
-        const metricLabel = mcMetricMode === 'balance' ? '資産残高' : (mcMetricMode === 'annualWithdraw' ? '単年取崩額' : (mcMetricMode === 'withdraw' ? '累計取崩額' : '総価値'));
-
-        if (visibleResults.length === 0) {
-            tooltip.innerHTML = `<div class="font-bold text-slate-300">${age}歳時点</div><div class="text-slate-400 mt-1">表示中のシナリオがありません</div>`;
-        } else {
-            let maxVal = -Infinity, maxSc = '';
-            let minVal = Infinity, minSc = '';
-            visibleResults.forEach(res => {
-                const st = res.stats[mcMetricMode];
-                const dMax = displayVal(st.max[mcHoverIndex], mcHoverIndex);
-                const dMin = displayVal(st.min[mcHoverIndex], mcHoverIndex);
-                if (dMax > maxVal) { maxVal = dMax; maxSc = res.scenario.name; }
-                if (dMin < minVal) { minVal = dMin; minSc = res.scenario.name; }
-            });
-
-            const rows = visibleResults.map(res => {
-                const st = res.stats[mcMetricMode];
-                const med = displayVal(st.median[mcHoverIndex], mcHoverIndex);
-                const mean = displayVal(st.mean[mcHoverIndex], mcHoverIndex);
-                const mx = displayVal(st.max[mcHoverIndex], mcHoverIndex);
-                const mn = displayVal(st.min[mcHoverIndex], mcHoverIndex);
-                const surv = res.survival[mcHoverIndex];
-                const annMed = res.stats.annualWithdraw ? displayVal(res.stats.annualWithdraw.median[mcHoverIndex], mcHoverIndex) : 0;
-                const cumWMed = res.stats.withdraw ? displayVal(res.stats.withdraw.median[mcHoverIndex], mcHoverIndex) : 0;
-                const nisaMed = res.stats.nisa ? displayVal(res.stats.nisa.median[mcHoverIndex], mcHoverIndex) : null;
-                const taxMed = res.stats.tax ? displayVal(res.stats.tax.median[mcHoverIndex], mcHoverIndex) : null;
-                const annTaxMed = res.stats.annualTax ? displayVal(res.stats.annualTax.median[mcHoverIndex], mcHoverIndex) : 0;
-                const cumTaxMed = res.stats.cumTax ? displayVal(res.stats.cumTax.median[mcHoverIndex], mcHoverIndex) : 0;
-                const annSub = annMed > 0.05 && mcMetricMode === 'annualWithdraw'
-                    ? `<span class="text-[10px] font-semibold text-amber-300 ml-1">(月${(annMed / 12).toFixed(1)}万)</span>`
-                    : '';
-                const acctRows = nisaMed != null && taxMed != null
-                    ? `<div class="mt-0.5 space-y-0.5 text-[10px] leading-tight tabular-nums">
-                        <div class="flex items-center justify-between gap-2 text-teal-300"><span>NISA残高</span><span class="font-semibold">${formatMan(nisaMed, true)}</span></div>
-                        <div class="flex items-center justify-between gap-2 text-violet-300"><span>特定口座残高</span><span class="font-semibold">${formatMan(taxMed, true)}</span></div>
-                    </div>`
-                    : '';
-                const annualRows = (annMed > 0.05 || annTaxMed > 0.05 || mcMetricMode === 'annualWithdraw')
-                    ? `<div class="mt-0.5 pt-0.5 border-t border-slate-800 space-y-0.5 text-[10px] leading-tight tabular-nums">
-                        <div class="flex items-center justify-between gap-2 text-amber-300"><span>単年取崩額${annMed > 0.05 ? `（月${(annMed / 12).toFixed(1)}万）` : ''}</span><span class="font-semibold">${formatMan(annMed, true)}</span></div>
-                        <div class="flex items-center justify-between gap-2 text-rose-300"><span>単年税金</span><span class="font-semibold">${formatMan(annTaxMed, true)}</span></div>
-                    </div>`
-                    : '';
-                const cumRows = (cumWMed > 0.05 || cumTaxMed > 0.05 || mcMetricMode === 'withdraw')
-                    ? `<div class="mt-0.5 pt-0.5 border-t border-slate-800 space-y-0.5 text-[10px] leading-tight tabular-nums">
-                        <div class="flex items-center justify-between gap-2 text-amber-200"><span>累計取崩額</span><span class="font-semibold">${formatMan(cumWMed, true)}</span></div>
-                        <div class="flex items-center justify-between gap-2 text-rose-300"><span>累計税金</span><span class="font-semibold">${formatMan(cumTaxMed, true)}</span></div>
-                    </div>`
-                    : '';
-                return `
-                    <div class="pt-1 mt-1 border-t border-slate-700/80">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="inline-flex items-center gap-1.5 font-bold min-w-0">
-                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${res.scenario.color};"></span>
-                                <span class="truncate">${escapeHtml(res.scenario.name)}</span>
-                            </span>
-                            <span class="font-extrabold tabular-nums shrink-0">${formatMan(med, true)}${annSub}</span>
-                        </div>
-                        <div class="flex flex-wrap items-center justify-between gap-x-2 text-[10px] leading-tight text-slate-300 tabular-nums mt-0.5">
-                            <span>平 ${formatMan(mean, true)}・生 ${surv.toFixed(1)}%</span>
-                            <span><span class="text-emerald-300">高${formatMan(mx, true)}</span> / <span class="text-rose-300">低${formatMan(mn, true)}</span></span>
-                        </div>
-                        ${acctRows}
-                        ${annualRows}
-                        ${cumRows}
-                    </div>
-                `;
-            }).join('');
-
-            const refRes = visibleResults[0];
-            const refVal = displayVal(mcMetricMode === 'withdraw' ? refRes.plannedWithdraw[mcHoverIndex] : (mcMetricMode === 'annualWithdraw' ? refRes.plannedAnnualWithdraw[mcHoverIndex] : refRes.principal[mcHoverIndex]), mcHoverIndex);
-            const refName = mcMetricMode === 'withdraw' ? '計画累計取崩' : (mcMetricMode === 'annualWithdraw' ? '計画単年取崩' : '純累積元本');
-            let histOvHtml = '';
-            if (document.getElementById('layer-hist-overlay')?.checked && histResults.length) {
-                const ov = getHistOverlaySeries(computedResults[0].numPoints);
-                if (ov && ov.medianArr[mcHoverIndex] != null) {
-                    const hMed = displayVal(ov.medianArr[mcHoverIndex], mcHoverIndex);
-                    const hWst = ov.worstArr[mcHoverIndex] != null ? displayVal(ov.worstArr[mcHoverIndex], mcHoverIndex) : null;
-                    histOvHtml = `<div class="pt-1 mt-1 border-t border-slate-700/80 flex items-center justify-between text-[10px] text-violet-300 tabular-nums"><span>オルカン実績 中央${hWst != null ? `/最悪(${ov.worstYear})` : ''}</span><span class="font-bold">${formatMan(hMed, true)}${hWst != null ? ` / ${formatMan(hWst, true)}` : ''}</span></div>`;
-                }
-            }
-
-            tooltip.innerHTML = `
-                <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-700">
-                    <span class="font-extrabold text-xs sm:text-sm">${age}歳時点</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${metricLabel}</span>
-                </div>
-                <div class="mt-1 px-2 py-1.5 rounded-lg bg-slate-800/90 space-y-0.5 text-[10px] tabular-nums">
-                    <div class="flex items-center justify-between gap-1.5">
-                        <span class="text-emerald-400 font-bold truncate">▲ 最高 <span class="font-normal text-slate-400">(${escapeHtml(maxSc)})</span></span>
-                        <span class="font-extrabold text-emerald-300 shrink-0">${formatMan(maxVal, true)}</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-1.5">
-                        <span class="text-rose-400 font-bold truncate">▼ 最低 <span class="font-normal text-slate-400">(${escapeHtml(minSc)})</span></span>
-                        <span class="font-extrabold text-rose-300 shrink-0">${formatMan(minVal, true)}</span>
-                    </div>
-                </div>
-                ${rows}
-                ${histOvHtml}
-                <div class="pt-1 mt-1 border-t border-slate-700/80 flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
-                    <span>${refName}</span>
-                    <span class="font-semibold text-slate-300">${formatMan(refVal, true)}</span>
-                </div>
-            `;
-        }
-
-        tooltip.classList.remove('hidden');
-        const tw = tooltip.offsetWidth || 250;
-        const th = tooltip.offsetHeight || 200;
-        let left = clampedX + 14;
-        if (left + tw > rect.width - 6) left = clampedX - tw - 14;
-        if (left < 6) left = 6;
-        const maxTop = Math.max(4, rect.height - th - 4);
-        const top = Math.max(4, Math.min(maxTop, (clientY - rect.top) - th * 0.35));
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
+        renderMcInspector();
     }
 
     function hideMcTooltip() {
-        mcHoverIndex = -1;
         const tooltip = document.getElementById('mc-tooltip');
         if (tooltip) tooltip.classList.add('hidden');
-        compositeMcChartWithOverlay();
     }
 
     // =========================================================================
@@ -4676,13 +5150,124 @@
         }
         const endAge = currentCommonCfg ? currentCommonCfg.endAge : 95;
         const wAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
+        const isTaxed = isTaxModeEnabled();
+        renderPinnedSnapshotComparison();
 
+        let baseRes = computedResults.find(r => r.scenario.id === mcBaseScenarioId);
+        if (!baseRes) {
+            baseRes = computedResults[0];
+            mcBaseScenarioId = baseRes.scenario.id;
+        }
+        const bLastIdx = baseRes.numPoints - 1;
+        const baseFinalBal = displayVal(baseRes.stats.balance.median[bLastIdx], bLastIdx);
+        const baseTotalVal = displayVal(baseRes.stats.total.median[bLastIdx], bLastIdx);
+        const baseCumTax = baseRes.stats.cumTax ? displayVal(baseRes.stats.cumTax.median[bLastIdx], bLastIdx) : 0;
+
+        const fmtSignedMan = (diff) => {
+            const sign = diff > 0 ? '+' : (diff < 0 ? '−' : '±');
+            return `${sign}${formatMan(Math.abs(diff), true)}`;
+        };
+
+        if (mcSummaryViewMode === 'table') {
+            container.className = 'w-full';
+            const rowsHtml = computedResults.map(res => {
+                const sc = res.scenario;
+                const lastIdx = res.numPoints - 1;
+                const wIdx = Math.max(0, res.ages.indexOf(wAge));
+                const finalBal = displayVal(res.stats.balance.median[lastIdx], lastIdx);
+                const wStartBal = displayVal(res.stats.balance.median[wIdx], wIdx);
+                const effWithdraw = displayVal(res.stats.withdraw.median[lastIdx], lastIdx);
+                const planWithdraw = displayVal(res.plannedWithdraw[lastIdx], lastIdx);
+                const achievePct = planWithdraw > 0 ? Math.min(100, (effWithdraw / planWithdraw) * 100) : 100;
+                const totalValue = displayVal(res.stats.total.median[lastIdx], lastIdx);
+                const finalP05 = displayVal(res.stats.balance.p05[lastIdx], lastIdx);
+                const p05DepIdx = finalP05 <= 0.05 ? res.stats.balance.p05.findIndex((v, i) => i >= wIdx && v <= 0.05) : -1;
+                const p05Label = finalP05 > 0.05 ? formatMan(finalP05, true) : (p05DepIdx >= 0 ? `枯渇(${res.ages[p05DepIdx]}歳)` : '0万');
+                const cumTaxPaid = res.stats.cumTax ? displayVal(res.stats.cumTax.median[lastIdx], lastIdx) : 0;
+                const surv = res.survival[lastIdx];
+                const survColor = surv >= 90 ? 'text-emerald-600' : (surv >= 70 ? 'text-amber-600' : 'text-rose-600');
+                const isBase = sc.id === baseRes.scenario.id;
+                const dBal = finalBal - baseFinalBal;
+                const dTotal = totalValue - baseTotalVal;
+                const dTax = cumTaxPaid - baseCumTax;
+                const diffTag = (v, invert = false) => {
+                    if (isBase || computedResults.length < 2) return '';
+                    const good = invert ? v <= -0.5 : v >= 0.5;
+                    const bad = invert ? v >= 0.5 : v <= -0.5;
+                    const cls = good ? 'text-emerald-600' : (bad ? 'text-rose-600' : 'text-slate-400');
+                    return `<div class="text-[10px] font-bold ${cls}">${fmtSignedMan(v)}</div>`;
+                };
+                return `
+                    <tr class="${isBase && computedResults.length >= 2 ? 'bg-blue-50/40' : 'hover:bg-slate-50'} ${sc.visible ? '' : 'opacity-45'}">
+                        <td class="py-2.5 px-3 sticky left-0 z-10 ${isBase && computedResults.length >= 2 ? 'bg-blue-50' : 'bg-white'} shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${sc.color};"></span>
+                                <div>
+                                    <div class="font-extrabold text-slate-900 text-xs">${escapeHtml(sc.name)}</div>
+                                    <div class="flex items-center gap-1.5 mt-0.5">
+                                        <span class="text-[10px] font-semibold text-slate-500">${escapeHtml(isWithdrawCompareMode() ? formatScenarioWithdrawBadge(sc, currentCommonCfg) : `${sc.returnRate}% / σ${sc.riskRate}%`)}</span>
+                                        ${isBase && computedResults.length >= 2
+                                            ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-700">基準</span>'
+                                            : (computedResults.length >= 2 ? `<button type="button" onclick="setMcBaseScenario(${sc.id})" class="text-[9px] font-bold text-blue-600 hover:underline">基準に</button>` : '')}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div class="font-extrabold text-slate-900">${formatMan(finalBal, true)}</div>
+                            ${diffTag(dBal)}
+                        </td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div class="font-bold text-slate-800">${formatMan(effWithdraw, true)}</div>
+                            <div class="text-[10px] font-bold ${achievePct >= 99.5 ? 'text-emerald-600' : 'text-amber-600'}">満額比 ${achievePct.toFixed(1)}%</div>
+                        </td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div class="font-extrabold text-indigo-700">${formatMan(totalValue, true)}</div>
+                            ${diffTag(dTotal)}
+                        </td>
+                        ${isTaxed ? `
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div class="font-bold ${cumTaxPaid > 0.5 ? 'text-rose-600' : 'text-slate-500'}">${formatMan(cumTaxPaid, true)}</div>
+                            ${diffTag(dTax, true)}
+                        </td>` : ''}
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap font-bold ${finalP05 <= 0.05 ? 'text-rose-600' : 'text-sky-700'}">${p05Label}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap font-extrabold ${survColor}">${surv.toFixed(1)}%</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap font-semibold text-slate-700">${formatMan(wStartBal, true)}</td>
+                    </tr>
+                `;
+            }).join('');
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                    <table class="w-full text-xs tabular-nums border-collapse">
+                        <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3 text-left sticky left-0 z-20 bg-slate-50 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap">シナリオ</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">${endAge}歳 最終残高</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">総取崩額</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap text-indigo-700">総受取価値</th>
+                                ${isTaxed ? '<th class="py-2.5 px-3 text-right whitespace-nowrap text-rose-600">累計支払税金</th>' : ''}
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap text-sky-700">下位5%(不運時)</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">${endAge}歳 生存率</th>
+                                <th class="py-2.5 px-3 text-right whitespace-nowrap">${wAge}歳 開始残高</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+            return;
+        }
+
+        container.className = 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3';
         container.innerHTML = computedResults.map(res => {
             const sc = res.scenario;
             const lastIdx = res.numPoints - 1;
             const wIdx = Math.max(0, res.ages.indexOf(wAge));
 
             const finalBal = displayVal(res.stats.balance.median[lastIdx], lastIdx);
+            const finalP05 = displayVal(res.stats.balance.p05[lastIdx], lastIdx);
+            const p05DepIdx = finalP05 <= 0.05 ? res.stats.balance.p05.findIndex((v, i) => i >= wIdx && v <= 0.05) : -1;
+            const p05Text = finalP05 > 0.05 ? formatMan(finalP05, true) : (p05DepIdx >= 0 ? `枯渇 (${res.ages[p05DepIdx]}歳)` : '0万');
             const finalMax = displayVal(res.stats.balance.max[lastIdx], lastIdx);
             const finalMin = displayVal(res.stats.balance.min[lastIdx], lastIdx);
             const wStartBal = displayVal(res.stats.balance.median[wIdx], wIdx);
@@ -4698,23 +5283,50 @@
             const valTag = mcValueMode === 'real' && currentCommonCfg && currentCommonCfg.inflationRate > 0 ? ' [実質]' : '';
 
             const survColor = surv >= 90 ? 'text-emerald-600' : (surv >= 70 ? 'text-amber-600' : 'text-rose-600');
+            const isBase = sc.id === baseRes.scenario.id;
+
+            let diffBadgesHtml = '';
+            if (computedResults.length >= 2) {
+                if (isBase) {
+                    diffBadgesHtml = `<div class="flex items-center gap-1.5"><span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">比較基準</span><span class="text-[10px] text-slate-400">他カードの差分基準</span></div>`;
+                } else {
+                    const dTotal = totalValue - baseTotalVal;
+                    const dBal = finalBal - baseFinalBal;
+                    const dTax = cumTaxPaid - baseCumTax;
+                    const totalCls = dTotal >= 0.5 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (dTotal <= -0.5 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-600 border-slate-200');
+                    const balCls = dBal >= 0.5 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (dBal <= -0.5 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-600 border-slate-200');
+                    const taxCls = dTax <= -0.5 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (dTax >= 0.5 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-600 border-slate-200');
+                    diffBadgesHtml = `
+                        <div class="flex flex-wrap items-center gap-1 text-[10px] font-bold tabular-nums">
+                            <span class="px-1.5 py-0.5 rounded-md border ${totalCls}">総価値 ${fmtSignedMan(dTotal)}</span>
+                            <span class="px-1.5 py-0.5 rounded-md border ${balCls}">残高 ${fmtSignedMan(dBal)}</span>
+                            ${isTaxed && Math.abs(dTax) >= 0.5 ? `<span class="px-1.5 py-0.5 rounded-md border ${taxCls}">税金 ${fmtSignedMan(dTax)}</span>` : ''}
+                        </div>
+                    `;
+                }
+            }
 
             return `
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3 transition ${sc.visible ? '' : 'opacity-45'}">
+                <div class="bg-white rounded-2xl border ${isBase && computedResults.length >= 2 ? 'border-blue-300 ring-1 ring-blue-100' : 'border-slate-200'} shadow-sm p-4 flex flex-col justify-between gap-3 transition ${sc.visible ? '' : 'opacity-45'}">
                     <div>
-                        <div class="flex items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-3 h-3 rounded-full shrink-0" style="background:${sc.color};"></span>
                                 <h4 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sc.name)}</h4>
                             </div>
                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isWithdrawCompareMode() ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'} shrink-0 tabular-nums">${escapeHtml(isWithdrawCompareMode() ? formatScenarioWithdrawBadge(sc, currentCommonCfg) : `${sc.returnRate}% / σ${sc.riskRate}%`)}</span>
                         </div>
+                        ${diffBadgesHtml ? `<div class="mb-2.5">${diffBadgesHtml}</div>` : ''}
 
-                        <!-- 主要3指標 -->
+                        <!-- 主要指標 -->
                         <div class="space-y-2.5">
                             <div>
                                 <div class="text-[11px] font-semibold text-slate-500">${endAge}歳 最終資産残高（中央値${valTag}）</div>
                                 <div class="text-xl font-extrabold text-slate-900 tabular-nums tracking-tight">${formatMan(finalBal)}</div>
+                                <div class="mt-1 inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-md ${finalP05 <= 0.05 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-sky-50 text-sky-800 border border-sky-200'} tabular-nums">
+                                    <span>下位5% (不運時)</span>
+                                    <span>${p05Text}</span>
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
@@ -4728,20 +5340,39 @@
                                     <div class="text-lg font-extrabold ${survColor} tabular-nums">${surv.toFixed(1)}%</div>
                                 </div>
                             </div>
+
+                            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                                <div>
+                                    <div class="text-[10px] font-semibold text-slate-500">総受取価値 (残高+取崩)</div>
+                                    <div class="text-sm font-extrabold text-indigo-700 tabular-nums">${formatMan(totalValue, true)}</div>
+                                </div>
+                                ${isTaxed ? `
+                                <div>
+                                    <div class="text-[10px] font-semibold text-slate-500">累計支払税金</div>
+                                    <div class="text-sm font-extrabold ${cumTaxPaid > 0.5 ? 'text-rose-600' : 'text-slate-500'} tabular-nums">${formatMan(cumTaxPaid, true)}</div>
+                                </div>
+                                ` : `
+                                <div>
+                                    <div class="text-[10px] font-semibold text-slate-500">${wAge}歳 取崩開始時残高</div>
+                                    <div class="text-sm font-extrabold text-slate-800 tabular-nums">${formatMan(wStartBal, true)}</div>
+                                </div>
+                                `}
+                            </div>
                         </div>
                     </div>
 
                     <!-- 詳細内訳折りたたみ -->
                     <div class="pt-2 border-t border-slate-100">
-                        <button type="button" id="sc-card-detail-btn-${sc.id}" onclick="toggleSummaryCardDetail(${sc.id})" class="w-full text-center text-[11px] font-bold text-slate-500 hover:text-blue-600 transition">
-                            詳細内訳を見る ▾
-                        </button>
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" id="sc-card-detail-btn-${sc.id}" onclick="toggleSummaryCardDetail(${sc.id})" class="text-[11px] font-bold text-slate-500 hover:text-blue-600 transition">
+                                詳細内訳を見る ▾
+                            </button>
+                            ${(!isBase && computedResults.length >= 2) ? `<button type="button" onclick="setMcBaseScenario(${sc.id})" class="text-[10px] font-bold text-blue-600 hover:text-blue-800 hover:underline transition">基準にする</button>` : ''}
+                        </div>
                         <div id="sc-card-detail-${sc.id}" class="hidden mt-2 pt-2 border-t border-slate-100 space-y-1 text-[11px] tabular-nums">
-                            <div class="flex justify-between"><span class="text-slate-500">${wAge}歳 取崩開始時残高</span><span class="font-bold text-slate-800">${formatMan(wStartBal, true)}</span></div>
+                            ${isTaxed ? `<div class="flex justify-between"><span class="text-slate-500">${wAge}歳 取崩開始時残高</span><span class="font-bold text-slate-800">${formatMan(wStartBal, true)}</span></div>` : ''}
                             <div class="flex justify-between"><span class="text-slate-500">計画累計取崩 (満額)</span><span class="font-bold text-slate-700">${formatMan(planWithdraw, true)}</span></div>
                             <div class="flex justify-between"><span class="text-slate-500">取崩不足額</span><span class="font-bold ${shortfall > 1 ? 'text-rose-600' : 'text-slate-500'}">${formatMan(shortfall, true)}</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">総受取価値 (残高+取崩)</span><span class="font-bold text-blue-700">${formatMan(totalValue, true)}</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">累計支払税金 (中央値)</span><span class="font-bold ${cumTaxPaid > 0.5 ? 'text-rose-600' : 'text-slate-500'}">${formatMan(cumTaxPaid, true)}</span></div>
                             <div class="flex justify-between"><span class="text-slate-500">${endAge}歳 最高値 (Max)</span><span class="font-bold text-emerald-700">${formatMan(finalMax, true)}</span></div>
                             <div class="flex justify-between"><span class="text-slate-500">${endAge}歳 最低値 (Min)</span><span class="font-bold text-rose-700">${formatMan(finalMin, true)}</span></div>
                             ${milestones.length ? `<div class="flex justify-between pt-1 border-t border-slate-100"><span class="text-slate-500">節目生存率</span><span class="font-bold text-slate-700">${milestones.map(m => `${m.age}歳:${m.survival.toFixed(0)}%`).join(' / ')}</span></div>` : ''}
@@ -4761,12 +5392,181 @@
         if (prev && computedResults.some(r => String(r.scenario.id) === prev)) sel.value = prev;
     }
 
+    function setMcBaseScenario(scId) {
+        mcBaseScenarioId = scId;
+        renderMcSummaryCards();
+    }
+
+    function setMcSummaryViewMode(mode) {
+        mcSummaryViewMode = mode === 'table' ? 'table' : 'cards';
+        const bCards = document.getElementById('mc-sumview-cards');
+        const bTable = document.getElementById('mc-sumview-table');
+        if (bCards && bTable) {
+            bCards.className = mcSummaryViewMode === 'cards'
+                ? 'px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm transition'
+                : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+            bTable.className = mcSummaryViewMode === 'table'
+                ? 'px-2 py-0.5 rounded-md bg-white text-slate-900 shadow-sm transition'
+                : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+        }
+        renderMcSummaryCards();
+    }
+
+    function pinCurrentSnapshotA() {
+        if (!computedResults.length || !currentCommonCfg) {
+            showToast('先にシミュレーションを実行してください', 'info');
+            return;
+        }
+        const condText = document.getElementById('mc-cond-summary-text')?.textContent || '';
+        pinnedSnapshotA = {
+            condText,
+            endAge: currentCommonCfg.endAge,
+            isTaxed: isTaxModeEnabled(),
+            items: computedResults.map(res => {
+                const lastIdx = res.numPoints - 1;
+                return {
+                    id: res.scenario.id,
+                    name: res.scenario.name,
+                    color: res.scenario.color,
+                    finalBal: displayVal(res.stats.balance.median[lastIdx], lastIdx),
+                    totalValue: displayVal(res.stats.total.median[lastIdx], lastIdx),
+                    cumTax: res.stats.cumTax ? displayVal(res.stats.cumTax.median[lastIdx], lastIdx) : 0,
+                    surv: res.survival[lastIdx]
+                };
+            })
+        };
+        const lbl = document.getElementById('btn-pin-snapshot-a-label');
+        if (lbl) lbl.textContent = 'A案を更新';
+        renderPinnedSnapshotComparison();
+        showToast('現在の結果を「A案」として固定しました。条件を変えて差分を比較できます', 'success');
+    }
+
+    function clearPinnedSnapshotA() {
+        pinnedSnapshotA = null;
+        const lbl = document.getElementById('btn-pin-snapshot-a-label');
+        if (lbl) lbl.textContent = 'A案として固定';
+        const banner = document.getElementById('mc-pin-compare-banner');
+        if (banner) {
+            banner.classList.add('hidden');
+            banner.innerHTML = '';
+        }
+    }
+
+    function renderPinnedSnapshotComparison() {
+        const banner = document.getElementById('mc-pin-compare-banner');
+        if (!banner) return;
+        if (!pinnedSnapshotA || !computedResults.length) {
+            banner.classList.add('hidden');
+            return;
+        }
+        banner.classList.remove('hidden');
+        const showTax = pinnedSnapshotA.isTaxed || isTaxModeEnabled();
+        const fmtDiffMan = (d, invert = false) => {
+            if (Math.abs(d) < 0.5) return '<span class="text-slate-400">±0</span>';
+            const sign = d > 0 ? '+' : '−';
+            const good = invert ? d < 0 : d > 0;
+            return `<span class="${good ? 'text-emerald-700' : 'text-rose-700'} font-extrabold">${sign}${formatMan(Math.abs(d), true)}</span>`;
+        };
+        const fmtDiffPct = (d) => {
+            if (Math.abs(d) < 0.05) return '<span class="text-slate-400">±0.0%</span>';
+            const sign = d > 0 ? '+' : '−';
+            return `<span class="${d > 0 ? 'text-emerald-700' : 'text-rose-700'} font-extrabold">${sign}${Math.abs(d).toFixed(1)}%</span>`;
+        };
+
+        const rows = computedResults.map((res, idx) => {
+            const aItem = pinnedSnapshotA.items.find(x => x.id === res.scenario.id) || pinnedSnapshotA.items.find(x => x.name === res.scenario.name) || pinnedSnapshotA.items[idx];
+            if (!aItem) return '';
+            const lastIdx = res.numPoints - 1;
+            const bBal = displayVal(res.stats.balance.median[lastIdx], lastIdx);
+            const bTot = displayVal(res.stats.total.median[lastIdx], lastIdx);
+            const bTax = res.stats.cumTax ? displayVal(res.stats.cumTax.median[lastIdx], lastIdx) : 0;
+            const bSurv = res.survival[lastIdx];
+            return `
+                <tr class="border-t border-indigo-100">
+                    <td class="py-1.5 px-2 font-bold text-slate-800 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${res.scenario.color};"></span>${escapeHtml(res.scenario.name)}</span>
+                    </td>
+                    <td class="py-1.5 px-2 text-right whitespace-nowrap">${formatMan(bBal, true)} (${fmtDiffMan(bBal - aItem.finalBal)})</td>
+                    <td class="py-1.5 px-2 text-right whitespace-nowrap">${formatMan(bTot, true)} (${fmtDiffMan(bTot - aItem.totalValue)})</td>
+                    <td class="py-1.5 px-2 text-right whitespace-nowrap">${bSurv.toFixed(1)}% (${fmtDiffPct(bSurv - aItem.surv)})</td>
+                    ${showTax ? `<td class="py-1.5 px-2 text-right whitespace-nowrap">${formatMan(bTax, true)} (${fmtDiffMan(bTax - aItem.cumTax, true)})</td>` : ''}
+                </tr>
+            `;
+        }).join('');
+
+        banner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="font-extrabold text-indigo-950">📌 A案（固定） vs 現在案（B案）の差分比較</div>
+                    <div class="text-[10px] text-indigo-700 truncate">固定したA案: ${escapeHtml(pinnedSnapshotA.condText)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="pinCurrentSnapshotA()" class="px-2 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[11px] font-bold transition">A案を現在値で更新</button>
+                    <button type="button" onclick="clearPinnedSnapshotA()" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-rose-600 text-[11px] font-bold transition">解除 ✕</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl border border-indigo-200/80 overflow-x-auto">
+                <table class="w-full text-[11px] tabular-nums border-collapse">
+                    <thead class="bg-indigo-50/70 text-indigo-900">
+                        <tr>
+                            <th class="py-1.5 px-2 text-left whitespace-nowrap">シナリオ</th>
+                            <th class="py-1.5 px-2 text-right whitespace-nowrap">最終残高 (対A案)</th>
+                            <th class="py-1.5 px-2 text-right whitespace-nowrap">総受取価値 (対A案)</th>
+                            <th class="py-1.5 px-2 text-right whitespace-nowrap">生存率 (対A案)</th>
+                            ${showTax ? '<th class="py-1.5 px-2 text-right whitespace-nowrap">累計税金 (対A案)</th>' : ''}
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    function setMcTableColGroup(group) {
+        mcTableColGroup = group;
+        ['all', 'balance', 'withdraw', 'spread'].forEach(g => {
+            const btn = document.getElementById(`mc-tcol-${g}`);
+            if (!btn) return;
+            btn.className = g === group
+                ? 'px-2 py-0.5 rounded-md bg-slate-900 text-white transition'
+                : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+        });
+        renderMcDetailTable();
+    }
+
     function renderMcDetailTable() {
+        const thead = document.getElementById('mc-detail-table-head');
         const tbody = document.getElementById('mc-detail-table-body');
         const sel = document.getElementById('select-mc-table-scenario');
         if (!tbody || !sel) return;
+
+        const isTaxed = isTaxModeEnabled();
+        const g = mcTableColGroup || 'all';
+        const cols = [
+            { key: 'age', label: '年齢', thCls: 'text-center sticky left-0 z-30 bg-slate-100 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]', show: true },
+            { key: 'principal', label: '純累積元本', thCls: '', show: g === 'all' || g === 'balance' },
+            { key: 'median', label: '残高 中央値', thCls: 'text-blue-700', show: true },
+            { key: 'nisa', label: 'NISA残高(中央)', thCls: 'text-teal-700', show: isTaxed && (g === 'all' || g === 'balance') },
+            { key: 'tax', label: '特定口座(中央)', thCls: 'text-violet-700', show: isTaxed && (g === 'all' || g === 'balance') },
+            { key: 'mean', label: '残高 平均', thCls: '', show: g === 'all' || g === 'balance' || g === 'spread' },
+            { key: 'max', label: '最高値 (Max)', thCls: 'text-emerald-700', show: g === 'all' || g === 'spread' },
+            { key: 'p95', label: '上位5%', thCls: '', show: g === 'all' || g === 'spread' },
+            { key: 'p05', label: '下位5%', thCls: '', show: g === 'all' || g === 'spread' },
+            { key: 'min', label: '最低値 (Min)', thCls: 'text-rose-700', show: g === 'all' || g === 'spread' },
+            { key: 'annW', label: mcWithdrawUnit === 'monthly' ? '月額取崩(中央)' : '単年取崩(中央)', thCls: 'text-amber-700', show: g === 'all' || g === 'withdraw' },
+            { key: 'cumW', label: '累計取崩(中央)', thCls: '', show: g === 'all' || g === 'withdraw' },
+            { key: 'annTax', label: '単年税金(中央)', thCls: 'text-rose-600', show: isTaxed && (g === 'all' || g === 'withdraw') },
+            { key: 'cumTax', label: '累計税金(中央)', thCls: 'text-rose-700', show: isTaxed && (g === 'all' || g === 'withdraw') },
+            { key: 'total', label: '総価値(中央)', thCls: 'text-indigo-700', show: g === 'all' || g === 'balance' || g === 'withdraw' },
+            { key: 'surv', label: '生存率', thCls: '', show: true }
+        ].filter(c => c.show);
+
+        if (thead) {
+            thead.innerHTML = `<tr>${cols.map(c => `<th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap ${c.thCls}">${c.label}</th>`).join('')}</tr>`;
+        }
+
         if (!computedResults.length) {
-            tbody.innerHTML = '<tr><td colspan="16" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="${cols.length}" class="py-6 text-center text-slate-400">条件を入力してシミュレーションを実行すると表示されます</td></tr>`;
             return;
         }
         const res = computedResults.find(r => String(r.scenario.id) === sel.value) || computedResults[0];
@@ -4782,26 +5582,29 @@
         const tst = res.stats.total;
         const wAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
 
-        tbody.innerHTML = res.ages.map((age, i) => `
-            <tr class="${age === wAge ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}">
-                <td class="py-2 px-3 text-center font-bold text-slate-700">${age}歳</td>
-                <td class="py-2 px-3 text-slate-600">${Math.round(displayVal(res.principal[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(st.median[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(nst ? nst.median[i] : st.median[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(txst ? txst.median[i] : 0, i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(st.mean[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-emerald-700 font-semibold">${Math.round(displayVal(st.max[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-slate-600">${Math.round(displayVal(st.p95[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-slate-600">${Math.round(displayVal(st.p05[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-rose-700 font-semibold">${Math.round(displayVal(st.min[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-semibold text-amber-700">${Math.round(displayVal(awst ? awst.median[i] : 0, i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(wst.median[i], i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-semibold text-rose-600">${Math.round(displayVal(atxst ? atxst.median[i] : 0, i)).toLocaleString()}</td>
-                <td class="py-2 px-3 text-rose-700">${Math.round(displayVal(ctxst ? ctxst.median[i] : 0, i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(tst ? tst.median[i] : (st.median[i] + wst.median[i]), i)).toLocaleString()}</td>
-                <td class="py-2 px-3 font-bold ${res.survival[i] >= 90 ? 'text-emerald-600' : (res.survival[i] >= 70 ? 'text-amber-600' : 'text-rose-600')}">${res.survival[i].toFixed(1)}%</td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = res.ages.map((age, i) => {
+            const isW = age === wAge;
+            const stickyBg = isW ? 'bg-amber-50' : 'bg-white';
+            const cellMap = {
+                age: `<td class="py-2 px-3 text-center font-bold text-slate-700 whitespace-nowrap sticky left-0 z-10 ${stickyBg} shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">${age}歳</td>`,
+                principal: `<td class="py-2 px-3 text-slate-600">${Math.round(displayVal(res.principal[i], i)).toLocaleString()}</td>`,
+                median: `<td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(st.median[i], i)).toLocaleString()}</td>`,
+                nisa: `<td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(nst ? nst.median[i] : st.median[i], i)).toLocaleString()}</td>`,
+                tax: `<td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(txst ? txst.median[i] : 0, i)).toLocaleString()}</td>`,
+                mean: `<td class="py-2 px-3 text-slate-700">${Math.round(displayVal(st.mean[i], i)).toLocaleString()}</td>`,
+                max: `<td class="py-2 px-3 text-emerald-700 font-semibold">${Math.round(displayVal(st.max[i], i)).toLocaleString()}</td>`,
+                p95: `<td class="py-2 px-3 text-slate-600">${Math.round(displayVal(st.p95[i], i)).toLocaleString()}</td>`,
+                p05: `<td class="py-2 px-3 text-slate-600">${Math.round(displayVal(st.p05[i], i)).toLocaleString()}</td>`,
+                min: `<td class="py-2 px-3 text-rose-700 font-semibold">${Math.round(displayVal(st.min[i], i)).toLocaleString()}</td>`,
+                annW: `<td class="py-2 px-3 font-semibold text-amber-700">${mcWithdrawUnit === 'monthly' ? (displayVal(awst ? awst.median[i] : 0, i) / 12).toFixed(1) : Math.round(displayVal(awst ? awst.median[i] : 0, i)).toLocaleString()}</td>`,
+                cumW: `<td class="py-2 px-3 text-slate-700">${Math.round(displayVal(wst.median[i], i)).toLocaleString()}</td>`,
+                annTax: `<td class="py-2 px-3 font-semibold text-rose-600">${Math.round(displayVal(atxst ? atxst.median[i] : 0, i)).toLocaleString()}</td>`,
+                cumTax: `<td class="py-2 px-3 text-rose-700">${Math.round(displayVal(ctxst ? ctxst.median[i] : 0, i)).toLocaleString()}</td>`,
+                total: `<td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(tst ? tst.median[i] : (st.median[i] + wst.median[i]), i)).toLocaleString()}</td>`,
+                surv: `<td class="py-2 px-3 font-bold ${res.survival[i] >= 90 ? 'text-emerald-600' : (res.survival[i] >= 70 ? 'text-amber-600' : 'text-rose-600')}">${res.survival[i].toFixed(1)}%</td>`
+            };
+            return `<tr class="${isW ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}">${cols.map(c => cellMap[c.key]).join('')}</tr>`;
+        }).join('');
     }
 
     function downloadMcCsv() {
@@ -5102,6 +5905,28 @@
                 <div class="text-[10px] font-semibold text-rose-700">${worstRes.depletedAge ? `${worstRes.depletedAge}歳で枯渇` : '全期間完走'}</div>
             </div>
         `;
+
+        const diffNote = document.getElementById('hist-mc-diff-note');
+        if (diffNote) {
+            if (computedResults.length > 0 && !isWithdrawCompareMode()) {
+                const mcCands = computedResults.filter(r => r.scenario.visible && r.scenario.riskRate > 0);
+                const refMc = mcCands.find(r => r.scenario.name.includes('積極')) || mcCands[0] || computedResults[0];
+                if (refMc) {
+                    const lastIdx = refMc.numPoints - 1;
+                    const mcMed = displayVal(refMc.stats.balance.median[lastIdx], lastIdx);
+                    const diff = medianFinal - mcMed;
+                    const dirTxt = Math.abs(diff) < 1
+                        ? 'ほぼ同水準'
+                        : (diff > 0 ? `${formatMan(diff, true)} 高い（過去実績のほうが好調）` : `${formatMan(Math.abs(diff), true)} 低い（モンテカルロ設定のほうが強気）`);
+                    diffNote.classList.remove('hidden');
+                    diffNote.innerHTML = `💡 <strong>モンテカルロとの比較：</strong>オルカン過去実績の中央値（${formatMan(medianFinal, true)}）は、現在の「${escapeHtml(refMc.scenario.name)}（年利${refMc.scenario.returnRate}%）」中央値（${formatMan(mcMed, true)}）より <strong>${dirTxt}</strong> です。`;
+                } else {
+                    diffNote.classList.add('hidden');
+                }
+            } else {
+                diffNote.classList.add('hidden');
+            }
+        }
     }
 
     function redrawHistLineChart() {
@@ -5239,112 +6064,124 @@
                 }
             }
         }
+        renderHistInspector();
     }
 
-    function updateHistTooltip(clientX, clientY) {
-        const tooltip = document.getElementById('hist-tooltip');
-        const container = document.getElementById('hist-line-container');
-        if (!tooltip || !container || !histLineLayout || !histResults.length) return;
+    function getDefaultHistInspectIndex() {
+        if (!histLineLayout || !histLineLayout.baseAges) return -1;
+        const ages = histLineLayout.baseAges;
+        const wAge = currentCommonCfg ? currentCommonCfg.withdrawalAge : 60;
+        const wIdx = ages.indexOf(wAge);
+        return wIdx >= 0 ? wIdx : ages.length - 1;
+    }
 
-        const rect = container.getBoundingClientRect();
-        const x = clientX - rect.left;
-        const { pad, plotW, maxLen, baseAges } = histLineLayout;
-        const clampedX = Math.max(pad.left, Math.min(pad.left + plotW, x));
-        histHoverIndex = Math.max(0, Math.min(maxLen - 1, Math.round(((clampedX - pad.left) / plotW) * (maxLen - 1))));
+    function stepHistInspectAge(delta) {
+        if (!histLineLayout || !histResults.length) return;
+        const maxIdx = histLineLayout.maxLen - 1;
+        const cur = histHoverIndex >= 0 ? histHoverIndex : getDefaultHistInspectIndex();
+        histHoverIndex = Math.max(0, Math.min(maxIdx, cur + delta));
         redrawHistLineChart();
+    }
 
-        const age = baseAges[histHoverIndex];
-        const available = histResults.filter(r => histHoverIndex < r.balances.length);
+    function renderHistInspector() {
+        const panel = document.getElementById('hist-inspector');
+        if (!panel) return;
+        if (!histLineLayout || !histResults.length) {
+            panel.innerHTML = '<div class="text-center text-slate-400 py-1">条件を入力して実行すると、選択年齢の過去実績詳細が表示されます</div>';
+            return;
+        }
+        const { maxLen, baseAges } = histLineLayout;
+        const idx = (histHoverIndex >= 0 && histHoverIndex < maxLen) ? histHoverIndex : getDefaultHistInspectIndex();
+        if (idx < 0) return;
+
+        const age = baseAges[idx];
+        const isTaxed = isTaxModeEnabled();
+        const available = histResults.filter(r => idx < r.balances.length);
+        if (!available.length) return;
         let maxObj = available[0], minObj = available[0];
         available.forEach(r => {
-            if (r.balances[histHoverIndex] > maxObj.balances[histHoverIndex]) maxObj = r;
-            if (r.balances[histHoverIndex] < minObj.balances[histHoverIndex]) minObj = r;
+            if (r.balances[idx] > maxObj.balances[idx]) maxObj = r;
+            if (r.balances[idx] < minObj.balances[idx]) minObj = r;
         });
-        const sortedVals = available.map(r => displayVal(r.balances[histHoverIndex], histHoverIndex)).sort((a, b) => a - b);
+        const sortedVals = available.map(r => displayVal(r.balances[idx], idx)).sort((a, b) => a - b);
         const medVal = quantileSorted(sortedVals, 0.5);
         const selRes = histResults.find(r => r.startYear === histSelectedStartYear);
-        const selBal = selRes && histHoverIndex < selRes.balances.length ? displayVal(selRes.balances[histHoverIndex], histHoverIndex) : null;
-        const selNisa = selRes && selRes.nisaBalances && histHoverIndex < selRes.nisaBalances.length ? displayVal(selRes.nisaBalances[histHoverIndex], histHoverIndex) : null;
-        const selTax = selRes && selRes.taxBalances && histHoverIndex < selRes.taxBalances.length ? displayVal(selRes.taxBalances[histHoverIndex], histHoverIndex) : null;
-        const selRec = selRes && histHoverIndex > 0 ? selRes.yearlyRecords[histHoverIndex - 1] : null;
+        const selBal = selRes && idx < selRes.balances.length ? displayVal(selRes.balances[idx], idx) : null;
+        const selNisa = selRes && selRes.nisaBalances && idx < selRes.nisaBalances.length ? displayVal(selRes.nisaBalances[idx], idx) : null;
+        const selTax = selRes && selRes.taxBalances && idx < selRes.taxBalances.length ? displayVal(selRes.taxBalances[idx], idx) : null;
+        const selRec = selRes && idx > 0 ? selRes.yearlyRecords[idx - 1] : null;
         const histModeBadge = (mcValueMode === 'real' && (currentCommonCfg?.inflationRate || 0) > 0)
-            ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">実質</span>'
+            ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">実質</span>'
             : '';
 
-        tooltip.innerHTML = `
-            <div class="font-extrabold text-sm pb-1.5 border-b border-slate-700">${age}歳時点（${histHoverIndex}年経過）${histModeBadge}</div>
-            <div class="mt-1.5 space-y-1 text-[11px] tabular-nums">
-                <div class="flex justify-between gap-2 text-blue-300 font-bold">
-                    <span>${histSelectedStartYear}年開始 残高</span>
-                    <span>${selBal != null ? formatMan(selBal, true) : '期間終了'}</span>
+        panel.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="stepHistInspectAge(-1)" ${idx <= 0 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年前">◀</button>
+                    <span class="font-extrabold text-xs sm:text-sm tabular-nums px-1">${age}歳時点（${idx}年経過）</span>
+                    <button type="button" onclick="stepHistInspectAge(1)" ${idx >= maxLen - 1 ? 'disabled' : ''} class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 flex items-center justify-center font-bold transition" title="1年後">▶</button>
+                    ${histModeBadge}
+                    ${buildAgeJumpChipsHtml(baseAges, idx, 'jumpHistInspectAge')}
                 </div>
-                ${selNisa != null && selTax != null ? `
-                    <div class="space-y-0.5 text-[10px]">
-                        <div class="flex justify-between gap-2 text-teal-300"><span>NISA残高</span><span class="font-semibold">${formatMan(selNisa, true)}</span></div>
-                        <div class="flex justify-between gap-2 text-violet-300"><span>特定口座残高</span><span class="font-semibold">${formatMan(selTax, true)}</span></div>
-                    </div>
-                ` : ''}
-                ${selRec && (selRec.yearWithdraw > 0.05 || selRec.yearTax > 0.05) ? `
-                    <div class="pt-0.5 border-t border-slate-800 space-y-0.5 text-[10px]">
-                        <div class="flex justify-between gap-2 text-amber-300 font-bold">
-                            <span>単年取崩額${selRec.yearWithdraw > 0.05 ? `（月${(displayVal(selRec.yearWithdraw, histHoverIndex) / 12).toFixed(1)}万）` : ''}</span>
-                            <span>${formatMan(displayVal(selRec.yearWithdraw, histHoverIndex), true)}</span>
-                        </div>
-                        <div class="flex justify-between gap-2 text-rose-300">
-                            <span>単年税金</span>
-                            <span class="font-semibold">${formatMan(displayVal(selRec.yearTax, histHoverIndex), true)}</span>
-                        </div>
-                    </div>
-                ` : ''}
-                ${selRec && (selRec.cumWithdraw > 0.05 || selRec.cumTax > 0.05) ? `
-                    <div class="pt-0.5 border-t border-slate-800 space-y-0.5 text-[10px]">
-                        <div class="flex justify-between gap-2 text-amber-200">
-                            <span>累計取崩額</span>
-                            <span class="font-semibold">${formatMan(displayVal(selRec.cumWithdraw, histHoverIndex), true)}</span>
-                        </div>
-                        <div class="flex justify-between gap-2 text-rose-300">
-                            <span>累計税金</span>
-                            <span class="font-semibold">${formatMan(displayVal(selRec.cumTax, histHoverIndex), true)}</span>
-                        </div>
-                    </div>
-                ` : ''}
-                ${selRec ? `
-                    <div class="text-[10px] text-slate-300 bg-slate-800/80 rounded-lg px-2 py-1">
-                        適用年: ${selRec.calYear}年${selRec.isLooped ? '(循環)' : ''} ／ 年率 ${selRec.appliedRet >= 0 ? '+' : ''}${selRec.appliedRet.toFixed(1)}% ／ 為替 ${selRec.fx.toFixed(1)}円
-                    </div>
-                ` : ''}
-                <div class="flex justify-between gap-2 pt-1 border-t border-slate-700/80">
-                    <span class="text-slate-300">全開始年 中央値</span>
-                    <span class="font-bold">${formatMan(medVal, true)}</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] tabular-nums">
+                    <span class="text-slate-300">全開始年 中央値 <strong class="text-white">${formatMan(medVal, true)}</strong></span>
+                    <span class="text-emerald-300 font-bold">▲最高(${maxObj.startYear}年) ${formatMan(displayVal(maxObj.balances[idx], idx), true)}</span>
+                    <span class="text-rose-300 font-bold">▼最低(${minObj.startYear}年) ${formatMan(displayVal(minObj.balances[idx], idx), true)}</span>
                 </div>
-                <div class="flex justify-between gap-2 text-emerald-300">
-                    <span>▲ 最高 (${maxObj.startYear}年)</span>
-                    <span class="font-bold">${formatMan(displayVal(maxObj.balances[histHoverIndex], histHoverIndex), true)}</span>
+            </div>
+            <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 tabular-nums">
+                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2 space-y-1">
+                    <div class="flex justify-between gap-2 text-blue-300 font-bold">
+                        <span>${histSelectedStartYear}年開始 残高</span>
+                        <span>${selBal != null ? formatMan(selBal, true) : '期間終了'}</span>
+                    </div>
+                    ${(isTaxed && selNisa != null && selTax != null) ? `
+                        <div class="pt-1 border-t border-slate-700/70 space-y-0.5 text-[10px]">
+                            <div class="flex justify-between gap-2 text-teal-300"><span>NISA残高</span><span class="font-semibold">${formatMan(selNisa, true)}</span></div>
+                            <div class="flex justify-between gap-2 text-violet-300"><span>特定口座残高</span><span class="font-semibold">${formatMan(selTax, true)}</span></div>
+                        </div>
+                    ` : ''}
+                    ${selRec ? `
+                        <div class="text-[10px] text-slate-300 bg-slate-900/70 rounded-md px-2 py-1">
+                            適用年: ${selRec.calYear}年${selRec.isLooped ? '(循環)' : ''} ／ 年率 ${selRec.appliedRet >= 0 ? '+' : ''}${selRec.appliedRet.toFixed(1)}% ／ 為替 ${selRec.fx.toFixed(1)}円
+                        </div>
+                    ` : ''}
                 </div>
-                <div class="flex justify-between gap-2 text-rose-300">
-                    <span>▼ 最低 (${minObj.startYear}年)</span>
-                    <span class="font-bold">${formatMan(displayVal(minObj.balances[histHoverIndex], histHoverIndex), true)}</span>
+                <div class="rounded-lg bg-slate-800/80 border border-slate-700/70 p-2 space-y-1 text-[10px]">
+                    ${selRec && (selRec.yearWithdraw > 0.05 || (isTaxed && selRec.yearTax > 0.05)) ? `
+                        <div class="space-y-0.5">
+                            <div class="flex justify-between gap-2 text-amber-300 font-bold">
+                                <span>単年取崩額${selRec.yearWithdraw > 0.05 ? `（月${(displayVal(selRec.yearWithdraw, idx) / 12).toFixed(1)}万）` : ''}</span>
+                                <span>${formatMan(displayVal(selRec.yearWithdraw, idx), true)}</span>
+                            </div>
+                            ${isTaxed ? `<div class="flex justify-between gap-2 text-rose-300"><span>単年税金</span><span class="font-semibold">${formatMan(displayVal(selRec.yearTax, idx), true)}</span></div>` : ''}
+                        </div>
+                    ` : '<div class="text-slate-400">この年の取り崩しはありません</div>'}
+                    ${selRec && (selRec.cumWithdraw > 0.05 || (isTaxed && selRec.cumTax > 0.05)) ? `
+                        <div class="pt-1 border-t border-slate-700/70 space-y-0.5">
+                            <div class="flex justify-between gap-2 text-amber-200"><span>累計取崩額</span><span class="font-semibold">${formatMan(displayVal(selRec.cumWithdraw, idx), true)}</span></div>
+                            ${isTaxed ? `<div class="flex justify-between gap-2 text-rose-300"><span>累計税金</span><span class="font-semibold">${formatMan(displayVal(selRec.cumTax, idx), true)}</span></div>` : ''}
+                        </div>
+                    ` : ''}
                 </div>
             </div>
         `;
+    }
 
-        tooltip.classList.remove('hidden');
-        const tw = tooltip.offsetWidth || 240;
-        const th = tooltip.offsetHeight || 160;
-        let left = clampedX + 14;
-        if (left + tw > rect.width - 6) left = clampedX - tw - 14;
-        if (left < 6) left = 6;
-        const maxTop = Math.max(4, rect.height - th - 4);
-        const top = Math.max(4, Math.min(maxTop, (clientY - rect.top) - th * 0.4));
-        tooltip.style.left = `${left}px`;
-        tooltip.style.top = `${top}px`;
+    function updateHistTooltip(clientX, clientY) {
+        const container = document.getElementById('hist-line-container');
+        if (!container || !histLineLayout || !histResults.length) return;
+        const rect = container.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const { pad, plotW, maxLen } = histLineLayout;
+        const clampedX = Math.max(pad.left, Math.min(pad.left + plotW, x));
+        histHoverIndex = Math.max(0, Math.min(maxLen - 1, Math.round(((clampedX - pad.left) / plotW) * (maxLen - 1))));
+        redrawHistLineChart();
     }
 
     function hideHistTooltip() {
-        histHoverIndex = -1;
         const tooltip = document.getElementById('hist-tooltip');
         if (tooltip) tooltip.classList.add('hidden');
-        redrawHistLineChart();
     }
 
     function redrawHistBarChart() {
@@ -5422,33 +6259,33 @@
         const thead = document.getElementById('hist-table-head');
         const tbody = document.getElementById('hist-table-body');
         if (!thead || !tbody || !histResults.length) return;
+        const isTaxed = isTaxModeEnabled();
 
         if (histTableMode === 'all') {
             thead.innerHTML = `
                 <tr>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">開始年</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">経過年数</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">最終資産残高(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-teal-700">最終NISA(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-violet-700">最終特定(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">実効累計取崩(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-rose-700">累計税金(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-indigo-700">総価値(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">計画累計取崩(万)</th>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">判定</th>
+                    <th class="py-2.5 px-3 text-center border-b border-slate-200 whitespace-nowrap sticky left-0 z-30 bg-slate-100 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">開始年</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">経過年数</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-blue-700">最終資産残高(万)</th>
+                    ${isTaxed ? '<th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-teal-700">最終NISA(万)</th><th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-violet-700">最終特定(万)</th>' : ''}
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">実効累計取崩(万)</th>
+                    ${isTaxed ? '<th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-rose-700">累計税金(万)</th>' : ''}
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-indigo-700">総価値(万)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">計画累計取崩(万)</th>
+                    <th class="py-2.5 px-3 text-center border-b border-slate-200 whitespace-nowrap">判定</th>
                 </tr>
             `;
             tbody.innerHTML = histResults.map(r => {
                 const li = Math.max(0, r.balances.length - 1);
+                const isSel = r.startYear === histSelectedStartYear;
                 return `
-                <tr onclick="selectHistStartYear(${r.startYear})" class="cursor-pointer ${r.startYear === histSelectedStartYear ? 'bg-blue-50 font-bold' : 'hover:bg-slate-50'}">
-                    <td class="py-2 px-3 text-center font-bold text-slate-800">${r.startYear}年</td>
+                <tr onclick="selectHistStartYear(${r.startYear})" class="cursor-pointer ${isSel ? 'bg-blue-50 font-bold' : 'hover:bg-slate-50'}">
+                    <td class="py-2 px-3 text-center font-bold text-slate-800 whitespace-nowrap sticky left-0 z-10 ${isSel ? 'bg-blue-50' : 'bg-white'} shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">${r.startYear}年</td>
                     <td class="py-2 px-3 text-slate-600">${r.completedYears}年</td>
                     <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(r.finalBalance, li)).toLocaleString()}</td>
-                    <td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(r.finalNisaBalance ?? r.finalBalance, li)).toLocaleString()}</td>
-                    <td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(r.finalTaxBalance ?? 0, li)).toLocaleString()}</td>
+                    ${isTaxed ? `<td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(r.finalNisaBalance ?? r.finalBalance, li)).toLocaleString()}</td><td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(r.finalTaxBalance ?? 0, li)).toLocaleString()}</td>` : ''}
                     <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(r.totalWithdraw, li)).toLocaleString()}</td>
-                    <td class="py-2 px-3 font-semibold text-rose-700">${Math.round(displayVal(r.totalTaxPaid ?? 0, li)).toLocaleString()}</td>
+                    ${isTaxed ? `<td class="py-2 px-3 font-semibold text-rose-700">${Math.round(displayVal(r.totalTaxPaid ?? 0, li)).toLocaleString()}</td>` : ''}
                     <td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(r.finalBalance + r.totalWithdraw, li)).toLocaleString()}</td>
                     <td class="py-2 px-3 text-slate-500">${Math.round(displayVal(r.plannedWithdraw, li)).toLocaleString()}</td>
                     <td class="py-2 px-3 text-center font-bold ${r.depletedAge ? 'text-rose-600' : 'text-emerald-600'}">${r.depletedAge ? `${r.depletedAge}歳枯渇` : '完走'}</td>
@@ -5459,35 +6296,31 @@
             const selRes = histResults.find(r => r.startYear === histSelectedStartYear) || histResults[0];
             thead.innerHTML = `
                 <tr>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">年齢</th>
-                    <th class="py-2.5 px-3 text-center border-b border-slate-200">適用年</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">USD指数(%)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">為替(円)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">適用年率(%)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-blue-700">年末残高(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-teal-700">NISA残高(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-violet-700">特定口座(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-amber-700">単年取崩(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200">累計取崩(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-rose-600">単年税金(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-rose-700">累計税金(万)</th>
-                    <th class="py-2.5 px-3 border-b border-slate-200 text-indigo-700">総価値(万)</th>
+                    <th class="py-2.5 px-3 text-center border-b border-slate-200 whitespace-nowrap sticky left-0 z-30 bg-slate-100 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">年齢</th>
+                    <th class="py-2.5 px-3 text-center border-b border-slate-200 whitespace-nowrap">適用年</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">USD指数(%)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">為替(円)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">適用年率(%)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-blue-700">年末残高(万)</th>
+                    ${isTaxed ? '<th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-teal-700">NISA残高(万)</th><th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-violet-700">特定口座(万)</th>' : ''}
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-amber-700">単年取崩(万)</th>
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap">累計取崩(万)</th>
+                    ${isTaxed ? '<th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-rose-600">単年税金(万)</th><th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-rose-700">累計税金(万)</th>' : ''}
+                    <th class="py-2.5 px-3 border-b border-slate-200 whitespace-nowrap text-indigo-700">総価値(万)</th>
                 </tr>
             `;
             tbody.innerHTML = selRes.yearlyRecords.map((rec, idx) => `
                 <tr class="hover:bg-slate-50">
-                    <td class="py-2 px-3 text-center font-bold text-slate-800">${rec.age}歳</td>
-                    <td class="py-2 px-3 text-center text-slate-600">${rec.calYear}年${rec.isLooped ? '<span class="text-[10px] text-amber-600">(循環)</span>' : ''}</td>
+                    <td class="py-2 px-3 text-center font-bold text-slate-800 whitespace-nowrap sticky left-0 z-10 bg-white shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">${rec.age}歳</td>
+                    <td class="py-2 px-3 text-center text-slate-600 whitespace-nowrap">${rec.calYear}年${rec.isLooped ? '<span class="text-[10px] text-amber-600">(循環)</span>' : ''}</td>
                     <td class="py-2 px-3 ${rec.usdRet >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${rec.usdRet >= 0 ? '+' : ''}${rec.usdRet.toFixed(2)}%</td>
                     <td class="py-2 px-3 text-slate-600">${rec.fx.toFixed(2)}</td>
                     <td class="py-2 px-3 font-bold ${rec.appliedRet >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${rec.appliedRet >= 0 ? '+' : ''}${rec.appliedRet.toFixed(2)}%</td>
                     <td class="py-2 px-3 font-extrabold text-blue-700">${Math.round(displayVal(rec.balance, idx + 1)).toLocaleString()}</td>
-                    <td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(rec.nisaBalance ?? rec.balance, idx + 1)).toLocaleString()}</td>
-                    <td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(rec.taxBalance ?? 0, idx + 1)).toLocaleString()}</td>
+                    ${isTaxed ? `<td class="py-2 px-3 font-semibold text-teal-700">${Math.round(displayVal(rec.nisaBalance ?? rec.balance, idx + 1)).toLocaleString()}</td><td class="py-2 px-3 font-semibold text-violet-700">${Math.round(displayVal(rec.taxBalance ?? 0, idx + 1)).toLocaleString()}</td>` : ''}
                     <td class="py-2 px-3 font-semibold text-amber-700">${Math.round(displayVal(rec.yearWithdraw, idx + 1)).toLocaleString()}</td>
                     <td class="py-2 px-3 text-slate-700">${Math.round(displayVal(rec.cumWithdraw, idx + 1)).toLocaleString()}</td>
-                    <td class="py-2 px-3 font-semibold text-rose-600">${Math.round(displayVal(rec.yearTax ?? 0, idx + 1)).toLocaleString()}</td>
-                    <td class="py-2 px-3 text-rose-700">${Math.round(displayVal(rec.cumTax ?? 0, idx + 1)).toLocaleString()}</td>
+                    ${isTaxed ? `<td class="py-2 px-3 font-semibold text-rose-600">${Math.round(displayVal(rec.yearTax ?? 0, idx + 1)).toLocaleString()}</td><td class="py-2 px-3 text-rose-700">${Math.round(displayVal(rec.cumTax ?? 0, idx + 1)).toLocaleString()}</td>` : ''}
                     <td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(rec.balance + rec.cumWithdraw, idx + 1)).toLocaleString()}</td>
                 </tr>
             `).join('');
@@ -5554,22 +6387,20 @@
             mcCanvas.addEventListener('touchend', (e) => {
                 if (mcPinching && e.touches.length < 2) {
                     if (e.touches.length === 0) mcPinching = false;
-                    redrawMcChart(true, false);
+                    redrawMcChart(true);
                 }
             }, { passive: true });
             mcCanvas.addEventListener('touchcancel', () => {
                 if (mcPinching) {
                     mcPinching = false;
-                    redrawMcChart(true, false);
+                    redrawMcChart(true);
                 }
             }, { passive: true });
             mcCanvas.addEventListener('wheel', (e) => {
                 if (!e.ctrlKey && !e.metaKey) return;
                 e.preventDefault();
                 const factor = Math.exp(-e.deltaY * 0.004);
-                setMcYZoom(mcYZoom * factor, true);
-                clearTimeout(mcZoomCommitTimer);
-                mcZoomCommitTimer = setTimeout(() => redrawMcChart(true, false), 160);
+                setMcYZoom(mcYZoom * factor);
             }, { passive: false });
         }
 
