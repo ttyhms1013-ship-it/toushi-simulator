@@ -348,6 +348,15 @@
                                             </select>
                                         </div>
                                     </div>
+                                    <div id="withdraw-inflation-row" class="hidden rounded-xl bg-indigo-50/70 border border-indigo-200/80 px-2.5 py-2">
+                                        <label class="flex items-start gap-2 cursor-pointer text-[11px]">
+                                            <input type="checkbox" id="input-withdraw-inflation-link" onchange="onWithdrawInflationLinkChange()" class="mt-0.5 rounded text-indigo-600 cursor-pointer">
+                                            <span>
+                                                <span class="font-bold text-indigo-950 block">取崩額をインフレ連動（購買力キープ）</span>
+                                                <span class="text-[10px] text-slate-600 leading-snug block">定額取崩や上下限を毎年インフレ率ぶん増額し、実質（現在価値）の生活水準を維持します</span>
+                                            </span>
+                                        </label>
+                                    </div>
                                     <div id="nisa-limit-row" class="hidden space-y-2">
                                         <div class="grid grid-cols-2 gap-2">
                                             <div>
@@ -1074,6 +1083,7 @@
             monthlyContrib: c.monthlyContrib === '' || c.monthlyContrib == null ? '' : c.monthlyContrib,
             monthlyWithdraw: c.monthlyWithdraw === '' || c.monthlyWithdraw == null ? '' : c.monthlyWithdraw,
             inflationRate: c.inflationRate != null && c.inflationRate !== '' ? c.inflationRate : 0,
+            withdrawInflationLink: !!c.withdrawInflationLink,
             withdrawMode: ['fixed', 'rate', 'rate_capped', 'hybrid'].includes(c.withdrawMode) ? c.withdrawMode : 'fixed',
             withdrawRate: c.withdrawRate != null && c.withdrawRate !== '' ? c.withdrawRate : 4.0,
             withdrawFloor: c.withdrawFloor != null && c.withdrawFloor !== '' ? c.withdrawFloor : 10,
@@ -1095,6 +1105,8 @@
         setEl('input-monthly-contrib', cfg.monthlyContrib);
         setEl('input-monthly-withdraw', cfg.monthlyWithdraw);
         setEl('input-inflation-rate', cfg.inflationRate);
+        const elWInf = document.getElementById('input-withdraw-inflation-link');
+        if (elWInf) elWInf.checked = !!cfg.withdrawInflationLink;
         setEl('input-withdraw-mode', cfg.withdrawMode);
         setEl('input-withdraw-rate', cfg.withdrawRate);
         setEl('input-withdraw-floor', cfg.withdrawFloor);
@@ -1224,6 +1236,7 @@
                 monthlyContrib: '',
                 monthlyWithdraw: '',
                 inflationRate: 0,
+                withdrawInflationLink: false,
                 withdrawMode: 'fixed',
                 withdrawRate: 4.0,
                 withdrawFloor: 10,
@@ -1843,6 +1856,7 @@
             monthlyContrib: readFloatRaw('input-monthly-contrib'),
             monthlyWithdraw: readFloatRaw('input-monthly-withdraw'),
             inflationRate: Math.max(0, Math.min(10, parseFloatOr(document.getElementById('input-inflation-rate')?.value, 0))),
+            withdrawInflationLink: !!document.getElementById('input-withdraw-inflation-link')?.checked,
             withdrawMode: ['fixed', 'rate', 'rate_capped', 'hybrid'].includes(withdrawMode) ? withdrawMode : 'fixed',
             withdrawRate: Math.max(0.1, Math.min(30, parseFloatOr(document.getElementById('input-withdraw-rate')?.value, 4.0))),
             withdrawFloor: Math.max(0, parseFloatOr(document.getElementById('input-withdraw-floor')?.value, 10)),
@@ -1892,6 +1906,7 @@
             monthlyContrib,
             monthlyWithdraw,
             inflationRate: raw.inflationRate,
+            withdrawInflationLink: !!raw.withdrawInflationLink,
             withdrawMode: raw.withdrawMode,
             withdrawRate: raw.withdrawRate,
             withdrawFloor: raw.withdrawFloor,
@@ -1920,11 +1935,14 @@
         if (nisaRow) nisaRow.classList.toggle('hidden', tMode !== 'taxed');
 
         const inf = parseFloatOr(document.getElementById('input-inflation-rate')?.value, 0);
+        const wInfRow = document.getElementById('withdraw-inflation-row');
+        if (wInfRow) wInfRow.classList.toggle('hidden', inf <= 0);
+        const wInfLinked = inf > 0 && !!document.getElementById('input-withdraw-inflation-link')?.checked;
         const parts = [];
         if (wMode === 'rate') parts.push(`定率${parseFloatOr(document.getElementById('input-withdraw-rate')?.value, 4)}%`);
         else if (wMode === 'rate_capped') parts.push(`定率${parseFloatOr(document.getElementById('input-withdraw-rate')?.value, 4)}%+枠`);
         else if (wMode === 'hybrid') parts.push(`定額+定率${parseFloatOr(document.getElementById('input-withdraw-rate')?.value, 4)}%`);
-        if (inf > 0) parts.push(`インフレ${inf}%`);
+        if (inf > 0) parts.push(wInfLinked ? `インフレ${inf}%(取崩連動)` : `インフレ${inf}%`);
         if (tMode === 'taxed') {
             const ord = document.getElementById('input-tax-withdraw-order')?.value === 'nisa_first' ? 'NISA優先' : '特定優先';
             parts.push(`課税(${ord})`);
@@ -1945,8 +1963,18 @@
         onCommonInputChange();
     }
 
+    function onWithdrawInflationLinkChange() {
+        syncAdvancedOptionVisibility();
+        onCommonInputChange();
+    }
+
     function onInflationInputChange() {
         syncAdvancedOptionVisibility();
+        const isLinked = !!document.getElementById('input-withdraw-inflation-link')?.checked;
+        if (isLinked) {
+            onCommonInputChange();
+            return;
+        }
         scheduleDraftSave();
         if (computedResults.length > 0 && currentCommonCfg) {
             currentCommonCfg.inflationRate = Math.max(0, Math.min(10, parseFloatOr(document.getElementById('input-inflation-rate')?.value, 0)));
@@ -2002,6 +2030,79 @@
     function displayVal(val, yearIdx) {
         if (!Number.isFinite(val)) return 0;
         return val / getDiscountFactor(yearIdx);
+    }
+
+    function isRealInflationActive() {
+        if (mcValueMode !== 'real') return false;
+        const inf = currentCommonCfg ? (currentCommonCfg.inflationRate || 0) : parseFloatOr(document.getElementById('input-inflation-rate')?.value, 0);
+        return inf > 0;
+    }
+
+    function sumDiscountedAnnual(annualArr, upToIdx) {
+        if (!annualArr || upToIdx <= 0) return 0;
+        const lim = Math.min(upToIdx, annualArr.length - 1);
+        let acc = 0;
+        for (let k = 1; k <= lim; k++) {
+            const v = annualArr[k] || 0;
+            if (v > 0) acc += v / getDiscountFactor(k);
+        }
+        return acc;
+    }
+
+    function getMcMetricVal(res, metricMode, statKey, idx) {
+        if (!res || !res.stats) return 0;
+        if (metricMode === 'withdraw') {
+            if (isRealInflationActive() && res.stats.annualWithdraw && res.stats.annualWithdraw[statKey]) {
+                return sumDiscountedAnnual(res.stats.annualWithdraw[statKey], idx);
+            }
+            return res.stats.withdraw && res.stats.withdraw[statKey] ? (res.stats.withdraw[statKey][idx] || 0) : 0;
+        }
+        if (metricMode === 'cumTax') {
+            if (isRealInflationActive() && res.stats.annualTax && res.stats.annualTax[statKey]) {
+                return sumDiscountedAnnual(res.stats.annualTax[statKey], idx);
+            }
+            return res.stats.cumTax && res.stats.cumTax[statKey] ? (res.stats.cumTax[statKey][idx] || 0) : 0;
+        }
+        if (metricMode === 'total') {
+            if (isRealInflationActive()) {
+                const balV = res.stats.balance && res.stats.balance[statKey] ? displayVal(res.stats.balance[statKey][idx] || 0, idx) : 0;
+                return balV + getMcMetricVal(res, 'withdraw', statKey, idx);
+            }
+            return res.stats.total && res.stats.total[statKey] ? (res.stats.total[statKey][idx] || 0) : 0;
+        }
+        const st = res.stats[metricMode];
+        const raw = st && st[statKey] ? (st[statKey][idx] || 0) : 0;
+        return metricDisplayVal(raw, idx, metricMode);
+    }
+
+    function getMcRefVal(res, metricMode, idx) {
+        if (!res) return 0;
+        if (metricMode === 'withdraw') {
+            if (isRealInflationActive() && res.plannedAnnualWithdraw) {
+                return sumDiscountedAnnual(res.plannedAnnualWithdraw, idx);
+            }
+            return res.plannedWithdraw ? (res.plannedWithdraw[idx] || 0) : 0;
+        }
+        if (metricMode === 'annualWithdraw') {
+            return metricDisplayVal(res.plannedAnnualWithdraw ? (res.plannedAnnualWithdraw[idx] || 0) : 0, idx, 'annualWithdraw');
+        }
+        return displayVal(res.principal ? (res.principal[idx] || 0) : 0, idx);
+    }
+
+    function getHistRealCum(r, field, upToIdx) {
+        if (!r || !r.yearlyRecords) return 0;
+        const lim = Math.min(upToIdx, r.yearlyRecords.length);
+        if (!isRealInflationActive()) {
+            const cumField = field === 'yearTax' ? 'cumTax' : 'cumWithdraw';
+            if (lim <= 0) return 0;
+            return r.yearlyRecords[lim - 1][cumField] || 0;
+        }
+        let acc = 0;
+        for (let k = 1; k <= lim; k++) {
+            const v = r.yearlyRecords[k - 1][field] || 0;
+            if (v > 0) acc += v / getDiscountFactor(k);
+        }
+        return acc;
     }
 
     function scheduleDraftSave() {
@@ -2724,10 +2825,14 @@
 
             const isWithdrawing = age >= withdrawAge;
             const mContrib = isWithdrawing ? 0 : curContrib;
-            const mWithdraw = (isWithdrawing && (curWithdrawMode === 'fixed' || curWithdrawMode === 'hybrid')) ? curWithdraw : 0;
+            const infRate = commonCfg.inflationRate || 0;
+            const wInfMult = (commonCfg.withdrawInflationLink && infRate > 0) ? Math.pow(1 + infRate / 100, y + 1) : 1;
+            const mWithdraw = (isWithdrawing && (curWithdrawMode === 'fixed' || curWithdrawMode === 'hybrid')) ? (curWithdraw * wInfMult) : 0;
+            const effFloor = scWithdrawFloor * wInfMult;
+            const effCap = scWithdrawCap * wInfMult;
             const lump = lumpByAge[age] || 0;
 
-            yearPlan.push({ age, isWithdrawing, mContrib, mWithdraw, wMode: curWithdrawMode, wRate: curWithdrawRate, wFloor: scWithdrawFloor, wCap: scWithdrawCap, lump });
+            yearPlan.push({ age, isWithdrawing, mContrib, mWithdraw, wMode: curWithdrawMode, wRate: curWithdrawRate, wFloor: effFloor, wCap: effCap, lump });
 
             cumPrincipal += lump + mContrib * 12 - mWithdraw * 12;
             cumPlannedWithdraw += mWithdraw * 12;
@@ -4215,26 +4320,24 @@
                 }
             }
         } else {
+            const upKey = mcRangeMode === 'minmax' ? 'max' : 'p95';
+            const loKey = mcRangeMode === 'minmax' ? 'min' : 'p05';
             visibleResults.forEach(res => {
-                const st = res.stats[mcMetricMode];
-                const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
-                const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
                 for (let i = 0; i < res.numPoints; i++) {
-                    const cands = [st.median[i]];
-                    if (showMean) cands.push(st.mean[i]);
+                    const cands = [getMcMetricVal(res, mcMetricMode, 'median', i)];
+                    if (showMean) cands.push(getMcMetricVal(res, mcMetricMode, 'mean', i));
                     if (showBand || showBounds) {
-                        cands.push(upper[i], lower[i]);
+                        cands.push(getMcMetricVal(res, mcMetricMode, upKey, i), getMcMetricVal(res, mcMetricMode, loKey, i));
                     }
                     for (let k = 0; k < cands.length; k++) {
-                        const v = metricDisplayVal(cands[k], i);
+                        const v = cands[k];
                         if (v > maxVal) maxVal = v;
                         if (v > 0 && v < minPosVal) minPosVal = v;
                     }
                 }
                 if (refShow) {
-                    const refArr = mcMetricMode === 'withdraw' ? res.plannedWithdraw : (mcMetricMode === 'annualWithdraw' ? res.plannedAnnualWithdraw : res.principal);
-                    for (let i = 0; i < refArr.length; i++) {
-                        const rv = metricDisplayVal(refArr[i], i);
+                    for (let i = 0; i < res.numPoints; i++) {
+                        const rv = getMcRefVal(res, mcMetricMode, i);
                         if (rv > maxVal) maxVal = rv;
                     }
                 }
@@ -4453,21 +4556,21 @@
             return;
         }
 
+        const upKey = mcRangeMode === 'minmax' ? 'max' : 'p95';
+        const loKey = mcRangeMode === 'minmax' ? 'min' : 'p05';
+
         if (showBand) {
             visibleResults.forEach(res => {
                 if (res.isDeterministic) return;
-                const st = res.stats[mcMetricMode];
-                const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
-                const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
                 ctx.fillStyle = hexToRgba(res.scenario.color, 0.14);
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
                     const x = xForIdx(i);
-                    const y = yForVal(metricDisplayVal(upper[i], i));
+                    const y = yForVal(getMcMetricVal(res, mcMetricMode, upKey, i));
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 for (let i = res.numPoints - 1; i >= 0; i--) {
-                    ctx.lineTo(xForIdx(i), yForVal(metricDisplayVal(lower[i], i)));
+                    ctx.lineTo(xForIdx(i), yForVal(getMcMetricVal(res, mcMetricMode, loKey, i)));
                 }
                 ctx.closePath();
                 ctx.fill();
@@ -4477,16 +4580,13 @@
         if (showBounds) {
             visibleResults.forEach(res => {
                 if (res.isDeterministic) return;
-                const st = res.stats[mcMetricMode];
-                const upper = mcRangeMode === 'minmax' ? st.max : st.p95;
-                const lower = mcRangeMode === 'minmax' ? st.min : st.p05;
                 ctx.strokeStyle = hexToRgba(res.scenario.color, 0.55);
                 ctx.lineWidth = 1.2;
                 ctx.setLineDash([3, 3]);
-                [upper, lower].forEach(arr => {
+                [upKey, loKey].forEach(k => {
                     ctx.beginPath();
                     for (let i = 0; i < res.numPoints; i++) {
-                        const x = xForIdx(i), y = yForVal(metricDisplayVal(arr[i], i));
+                        const x = xForIdx(i), y = yForVal(getMcMetricVal(res, mcMetricMode, k, i));
                         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                     }
                     ctx.stroke();
@@ -4497,13 +4597,12 @@
 
         if (showPrincipal && computedResults.length > 0) {
             const refRes = visibleResults[0] || computedResults[0];
-            const refArr = mcMetricMode === 'withdraw' ? refRes.plannedWithdraw : (mcMetricMode === 'annualWithdraw' ? refRes.plannedAnnualWithdraw : refRes.principal);
             ctx.strokeStyle = '#334155';
             ctx.lineWidth = 1.75;
             ctx.setLineDash([2, 4]);
             ctx.beginPath();
-            for (let i = 0; i < refArr.length; i++) {
-                const x = xForIdx(i), y = yForVal(metricDisplayVal(refArr[i], i));
+            for (let i = 0; i < refRes.numPoints; i++) {
+                const x = xForIdx(i), y = yForVal(getMcRefVal(refRes, mcMetricMode, i));
                 if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
             ctx.stroke();
@@ -4512,13 +4611,12 @@
 
         if (showMean) {
             visibleResults.forEach(res => {
-                const arr = res.stats[mcMetricMode].mean;
                 ctx.strokeStyle = res.scenario.color;
                 ctx.lineWidth = 1.8;
                 ctx.setLineDash([6, 4]);
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
-                    const x = xForIdx(i), y = yForVal(metricDisplayVal(arr[i], i));
+                    const x = xForIdx(i), y = yForVal(getMcMetricVal(res, mcMetricMode, 'mean', i));
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 ctx.stroke();
@@ -4528,13 +4626,12 @@
 
         if (showMedian) {
             visibleResults.forEach(res => {
-                const arr = res.stats[mcMetricMode].median;
                 ctx.strokeStyle = res.scenario.color;
                 ctx.lineWidth = 2.8;
                 ctx.lineJoin = 'round';
                 ctx.beginPath();
                 for (let i = 0; i < res.numPoints; i++) {
-                    const x = xForIdx(i), y = yForVal(metricDisplayVal(arr[i], i));
+                    const x = xForIdx(i), y = yForVal(getMcMetricVal(res, mcMetricMode, 'median', i));
                     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
                 }
                 ctx.stroke();
@@ -4626,10 +4723,9 @@
         let overallMin = Infinity;
 
         visibleResults.forEach(res => {
-            const st = res.stats[mcMetricMode];
-            const med = metricDisplayVal(st.median[mcHoverIndex], mcHoverIndex);
-            const mx = metricDisplayVal(st.max[mcHoverIndex], mcHoverIndex);
-            const mn = metricDisplayVal(st.min[mcHoverIndex], mcHoverIndex);
+            const med = getMcMetricVal(res, mcMetricMode, 'median', mcHoverIndex);
+            const mx = getMcMetricVal(res, mcMetricMode, 'max', mcHoverIndex);
+            const mn = getMcMetricVal(res, mcMetricMode, 'min', mcHoverIndex);
             if (mx > overallMax) overallMax = mx;
             if (mn < overallMin) overallMin = mn;
 
@@ -4822,7 +4918,7 @@
             const tPct = totVal > 0 ? (tVal / totVal) * 100 : 0;
             const prinVal = displayVal(target.principal[idx], idx);
             const annTaxVal = target.stats.annualTax ? displayVal(target.stats.annualTax.median[idx], idx) : 0;
-            const cumTaxVal = target.stats.cumTax ? displayVal(target.stats.cumTax.median[idx], idx) : 0;
+            const cumTaxVal = getMcMetricVal(target, 'cumTax', 'median', idx);
             if (stickyBar) {
                 stickyBar.innerHTML = `
                     <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -4875,27 +4971,25 @@
         let maxVal = -Infinity, maxSc = '';
         let minVal = Infinity, minSc = '';
         visibleResults.forEach(res => {
-            const st = res.stats[mcMetricMode];
-            const dMax = metricDisplayVal(st.max[idx], idx);
-            const dMin = metricDisplayVal(st.min[idx], idx);
+            const dMax = getMcMetricVal(res, mcMetricMode, 'max', idx);
+            const dMin = getMcMetricVal(res, mcMetricMode, 'min', idx);
             if (dMax > maxVal) { maxVal = dMax; maxSc = res.scenario.name; }
             if (dMin < minVal) { minVal = dMin; minSc = res.scenario.name; }
         });
 
         const cards = visibleResults.map(res => {
-            const st = res.stats[mcMetricMode];
-            const med = metricDisplayVal(st.median[idx], idx);
-            const mean = metricDisplayVal(st.mean[idx], idx);
-            const p05 = metricDisplayVal(st.p05[idx], idx);
-            const mx = metricDisplayVal(st.max[idx], idx);
-            const mn = metricDisplayVal(st.min[idx], idx);
+            const med = getMcMetricVal(res, mcMetricMode, 'median', idx);
+            const mean = getMcMetricVal(res, mcMetricMode, 'mean', idx);
+            const p05 = getMcMetricVal(res, mcMetricMode, 'p05', idx);
+            const mx = getMcMetricVal(res, mcMetricMode, 'max', idx);
+            const mn = getMcMetricVal(res, mcMetricMode, 'min', idx);
             const surv = res.survival[idx];
             const annMed = res.stats.annualWithdraw ? displayVal(res.stats.annualWithdraw.median[idx], idx) : 0;
-            const cumWMed = res.stats.withdraw ? displayVal(res.stats.withdraw.median[idx], idx) : 0;
+            const cumWMed = getMcMetricVal(res, 'withdraw', 'median', idx);
             const nisaMed = res.stats.nisa ? displayVal(res.stats.nisa.median[idx], idx) : null;
             const taxMed = res.stats.tax ? displayVal(res.stats.tax.median[idx], idx) : null;
             const annTaxMed = res.stats.annualTax ? displayVal(res.stats.annualTax.median[idx], idx) : 0;
-            const cumTaxMed = res.stats.cumTax ? displayVal(res.stats.cumTax.median[idx], idx) : 0;
+            const cumTaxMed = getMcMetricVal(res, 'cumTax', 'median', idx);
             const annSub = annMed > 0.05 && mcMetricMode === 'annualWithdraw'
                 ? (mcWithdrawUnit === 'monthly'
                     ? `<span class="text-[10px] font-semibold text-amber-300 ml-1">(年${Math.round(annMed).toLocaleString()}万)</span>`
@@ -4949,7 +5043,7 @@
         }).join('');
 
         const refRes = visibleResults[0];
-        const refVal = metricDisplayVal(mcMetricMode === 'withdraw' ? refRes.plannedWithdraw[idx] : (mcMetricMode === 'annualWithdraw' ? refRes.plannedAnnualWithdraw[idx] : refRes.principal[idx]), idx);
+        const refVal = getMcRefVal(refRes, mcMetricMode, idx);
         const refName = mcMetricMode === 'withdraw' ? '計画累計取崩' : (mcMetricMode === 'annualWithdraw' ? (mcWithdrawUnit === 'monthly' ? '計画月額取崩' : '計画単年取崩') : '純累積元本');
         let histOvHtml = '';
         if (document.getElementById('layer-hist-overlay')?.checked && histResults.length) {
@@ -5050,8 +5144,8 @@
         }
         const bLastIdx = baseRes.numPoints - 1;
         const baseFinalBal = displayVal(baseRes.stats.balance.median[bLastIdx], bLastIdx);
-        const baseTotalVal = displayVal(baseRes.stats.total.median[bLastIdx], bLastIdx);
-        const baseCumTax = baseRes.stats.cumTax ? displayVal(baseRes.stats.cumTax.median[bLastIdx], bLastIdx) : 0;
+        const baseTotalVal = getMcMetricVal(baseRes, 'total', 'median', bLastIdx);
+        const baseCumTax = getMcMetricVal(baseRes, 'cumTax', 'median', bLastIdx);
 
         const fmtSignedMan = (diff) => {
             const sign = diff > 0 ? '+' : (diff < 0 ? '−' : '±');
@@ -5066,14 +5160,14 @@
                 const wIdx = Math.max(0, res.ages.indexOf(wAge));
                 const finalBal = displayVal(res.stats.balance.median[lastIdx], lastIdx);
                 const wStartBal = displayVal(res.stats.balance.median[wIdx], wIdx);
-                const effWithdraw = displayVal(res.stats.withdraw.median[lastIdx], lastIdx);
-                const planWithdraw = displayVal(res.plannedWithdraw[lastIdx], lastIdx);
+                const effWithdraw = getMcMetricVal(res, 'withdraw', 'median', lastIdx);
+                const planWithdraw = getMcRefVal(res, 'withdraw', lastIdx);
                 const achievePct = planWithdraw > 0 ? Math.min(100, (effWithdraw / planWithdraw) * 100) : 100;
-                const totalValue = displayVal(res.stats.total.median[lastIdx], lastIdx);
+                const totalValue = getMcMetricVal(res, 'total', 'median', lastIdx);
                 const finalP05 = displayVal(res.stats.balance.p05[lastIdx], lastIdx);
                 const p05DepIdx = finalP05 <= 0.05 ? res.stats.balance.p05.findIndex((v, i) => i >= wIdx && v <= 0.05) : -1;
                 const p05Label = finalP05 > 0.05 ? formatMan(finalP05, true) : (p05DepIdx >= 0 ? `枯渇(${res.ages[p05DepIdx]}歳)` : '0万');
-                const cumTaxPaid = res.stats.cumTax ? displayVal(res.stats.cumTax.median[lastIdx], lastIdx) : 0;
+                const cumTaxPaid = getMcMetricVal(res, 'cumTax', 'median', lastIdx);
                 const surv = res.survival[lastIdx];
                 const survColor = surv >= 90 ? 'text-emerald-600' : (surv >= 70 ? 'text-amber-600' : 'text-rose-600');
                 const isBase = sc.id === baseRes.scenario.id;
@@ -5161,12 +5255,12 @@
             const finalMax = displayVal(res.stats.balance.max[lastIdx], lastIdx);
             const finalMin = displayVal(res.stats.balance.min[lastIdx], lastIdx);
             const wStartBal = displayVal(res.stats.balance.median[wIdx], wIdx);
-            const effWithdraw = displayVal(res.stats.withdraw.median[lastIdx], lastIdx);
-            const planWithdraw = displayVal(res.plannedWithdraw[lastIdx], lastIdx);
+            const effWithdraw = getMcMetricVal(res, 'withdraw', 'median', lastIdx);
+            const planWithdraw = getMcRefVal(res, 'withdraw', lastIdx);
             const achievePct = planWithdraw > 0 ? Math.min(100, (effWithdraw / planWithdraw) * 100) : 100;
             const shortfall = Math.max(0, planWithdraw - effWithdraw);
-            const totalValue = displayVal(res.stats.total.median[lastIdx], lastIdx);
-            const cumTaxPaid = res.stats.cumTax ? displayVal(res.stats.cumTax.median[lastIdx], lastIdx) : 0;
+            const totalValue = getMcMetricVal(res, 'total', 'median', lastIdx);
+            const cumTaxPaid = getMcMetricVal(res, 'cumTax', 'median', lastIdx);
             const surv = res.survival[lastIdx];
             const dep = res.depletionStats || { depletedRate: 0, medianDepletionAge: null };
             const milestones = res.milestoneSurvivals || [];
@@ -5378,10 +5472,10 @@
                 p05: `<td class="py-2 px-3 text-slate-600">${Math.round(displayVal(st.p05[i], i)).toLocaleString()}</td>`,
                 min: `<td class="py-2 px-3 text-rose-700 font-semibold">${Math.round(displayVal(st.min[i], i)).toLocaleString()}</td>`,
                 annW: `<td class="py-2 px-3 font-semibold text-amber-700">${mcWithdrawUnit === 'monthly' ? (displayVal(awst ? awst.median[i] : 0, i) / 12).toFixed(1) : Math.round(displayVal(awst ? awst.median[i] : 0, i)).toLocaleString()}</td>`,
-                cumW: `<td class="py-2 px-3 text-slate-700">${Math.round(displayVal(wst.median[i], i)).toLocaleString()}</td>`,
+                cumW: `<td class="py-2 px-3 text-slate-700">${Math.round(getMcMetricVal(res, 'withdraw', 'median', i)).toLocaleString()}</td>`,
                 annTax: `<td class="py-2 px-3 font-semibold text-rose-600">${Math.round(displayVal(atxst ? atxst.median[i] : 0, i)).toLocaleString()}</td>`,
-                cumTax: `<td class="py-2 px-3 text-rose-700">${Math.round(displayVal(ctxst ? ctxst.median[i] : 0, i)).toLocaleString()}</td>`,
-                total: `<td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(displayVal(tst ? tst.median[i] : (st.median[i] + wst.median[i]), i)).toLocaleString()}</td>`,
+                cumTax: `<td class="py-2 px-3 text-rose-700">${Math.round(getMcMetricVal(res, 'cumTax', 'median', i)).toLocaleString()}</td>`,
+                total: `<td class="py-2 px-3 font-extrabold text-indigo-700">${Math.round(getMcMetricVal(res, 'total', 'median', i)).toLocaleString()}</td>`,
                 surv: `<td class="py-2 px-3 font-bold ${res.survival[i] >= 90 ? 'text-emerald-600' : (res.survival[i] >= 70 ? 'text-amber-600' : 'text-rose-600')}">${res.survival[i].toFixed(1)}%</td>`
             };
             return `<tr class="${isW ? 'bg-amber-50/70 font-bold' : 'hover:bg-slate-50'}">${cols.map(c => cellMap[c.key]).join('')}</tr>`;
@@ -5655,7 +5749,7 @@
         if (!grid || !histResults.length) return;
         const selRes = histResults.find(r => r.startYear === histSelectedStartYear) || histResults[0];
         const dispFinalOf = (r) => displayVal(r.finalBalance, Math.max(0, r.balances.length - 1));
-        const dispWdOf = (r) => displayVal(r.totalWithdraw, Math.max(0, r.balances.length - 1));
+        const dispWdOf = (r) => getHistRealCum(r, 'yearWithdraw', r.yearlyRecords ? r.yearlyRecords.length : 0);
         const sortedFinals = histResults.map(dispFinalOf).sort((a, b) => a - b);
         const medianFinal = quantileSorted(sortedFinals, 0.5);
         const bestRes = histResults.reduce((a, b) => dispFinalOf(b) > dispFinalOf(a) ? b : a, histResults[0]);
@@ -5957,8 +6051,8 @@
                     ` : '<div class="text-slate-400">この年の取り崩しはありません</div>'}
                     ${selRec && (selRec.cumWithdraw > 0.05 || (isTaxed && selRec.cumTax > 0.05)) ? `
                         <div class="pt-1 border-t border-slate-700/70 space-y-0.5">
-                            <div class="flex justify-between gap-2 text-amber-200"><span>累計取崩額</span><span class="font-semibold">${formatMan(displayVal(selRec.cumWithdraw, idx), true)}</span></div>
-                            ${isTaxed ? `<div class="flex justify-between gap-2 text-rose-300"><span>累計税金</span><span class="font-semibold">${formatMan(displayVal(selRec.cumTax, idx), true)}</span></div>` : ''}
+                            <div class="flex justify-between gap-2 text-amber-200"><span>累計取崩額</span><span class="font-semibold">${formatMan(getHistRealCum(selRes, 'yearWithdraw', idx), true)}</span></div>
+                            ${isTaxed ? `<div class="flex justify-between gap-2 text-rose-300"><span>累計税金</span><span class="font-semibold">${formatMan(getHistRealCum(selRes, 'yearTax', idx), true)}</span></div>` : ''}
                         </div>
                     ` : ''}
                 </div>
